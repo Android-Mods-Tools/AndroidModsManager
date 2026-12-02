@@ -22,6 +22,16 @@
       ]
     },
     {
+      "repo": "package-installer-compat",
+      "packageName": "dev.ryuya.packageinstallercompat",
+      "title": "Package Installer Compatibility",
+      "description": "APKのインストール制限を切り替え、失敗理由を表示",
+      "category": "device",
+      "certificates": [
+        "2e055d8ff93ef42bb8719e230044aa97aaa1c0cd28214ed148f4d48b142962ed"
+      ]
+    },
+    {
       "repo": "tail-adb",
       "packageName": "net.ryuya_dev.tailadb",
       "title": "Tail ADB",
