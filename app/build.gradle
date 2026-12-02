@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.application'
+}
+
+abstract class GenerateCatalogAssets extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract RegularFileProperty getCatalogFile()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @TaskAction
+    void generate() {
+        def output = outputDirectory.file('catalog.json').get().asFile
+        output.parentFile.mkdirs()
+        output.bytes = catalogFile.get().asFile.bytes
+    }
+}
+
+android {
+    namespace 'dev.ryuya.androidmods'
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    buildToolsVersion '37.0.0'
+    defaultConfig {
+        applicationId 'dev.ryuya.androidmods'
+        minSdk 35
+        targetSdk 37
+        versionCode 1
+        versionName '0.1.0'
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    buildTypes {
+        release {
+            debuggable false
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint {
+        abortOnError true
+    }
+}
+dependencies {
+    implementation 'com.google.android.material:material:1.14.0'
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// The public JSON is the only maintained catalog. Generate the offline copy at build time.
+def generateCatalogAssets = tasks.register('generateCatalogAssets', GenerateCatalogAssets) {
+    catalogFile.set(rootProject.layout.projectDirectory.file('catalog/apps.json'))
+    outputDirectory.set(layout.buildDirectory.dir('generated/catalogAssets'))
+}
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    variant.sources.assets.addGeneratedSourceDirectory(generateCatalogAssets) { task ->
+        task.outputDirectory
+    }
+}
+
+tasks.register('writeRuntimeDependencyList') {
+    doLast {
+        def entries = configurations.releaseRuntimeClasspath.resolvedConfiguration.resolvedArtifacts
+                .collect { it.moduleVersion.id.toString() }
+                .unique()
+                .sort()
+        def output = file('build/runtime-dependencies.txt')
+        output.parentFile.mkdirs()
+        output.text = entries.join('\n') + '\n'
+    }
+}

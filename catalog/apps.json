@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "apps": [
+    {
+      "repo": "AndroidModsManager",
+      "packageName": "dev.ryuya.androidmods",
+      "title": "Android Mods Manager",
+      "description": "Android Mods Toolsのアプリをまとめて管理",
+      "category": "device",
+      "certificates": [
+        "10f2f92725dbf2c4c4ae87f6149b6e3ac605c4278abae6128dff92b6a24359a6"
+      ]
+    },
+    {
+      "repo": "DarkAppTools",
+      "packageName": "dev.ryuya.darkapps",
+      "title": "Dark App Tools",
+      "description": "セサミ・povo・UgreenConnectのダーク表示",
+      "category": "appearance",
+      "certificates": [
+        "c2020a1338f2504d893b368edfb77b0ab76cedeb8016df42876439a1cc92acd6"
+      ]
+    },
+    {
+      "repo": "tail-adb",
+      "packageName": "net.ryuya_dev.tailadb",
+      "title": "Tail ADB",
+      "description": "Tailscale経由のADB接続",
+      "category": "device",
+      "certificates": [
+        "429de1280138eb96207ea61c6c19a36d2a83404e4654ce52d14e1aba43abf980"
+      ]
+    },
+    {
+      "repo": "legacy-game-tools",
+      "packageName": "dev.ryuya.legacygametools",
+      "title": "Legacy Game Tools",
+      "description": "古い体験版ゲームの起動互換性を改善",
+      "category": "device",
+      "certificates": [
+        "f3a3227d5836f3906b033b82e894b493f82b779fda1d3972b30ebfd7e2cff3f0"
+      ]
+    },
+    {
+      "repo": "rain-compatibility-tools",
+      "packageName": "dev.ryuya.raincompat",
+      "title": "Rain Compatibility Tools",
+      "description": "Rainの起動失敗を診断し、リソース生成の失敗を限定的に補修",
+      "category": "device",
+      "certificates": [
+        "7fff3c5765ee1fb0a351c286ec190de50905feac997c9a991befe6fd6fb4c281"
+      ]
+    }
+  ]
+}
