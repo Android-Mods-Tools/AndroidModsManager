@@ -30,21 +30,33 @@ object Catalog {
         return List.copyOf<AppEntry?>(result)
     }
 
+    private fun bundled(context: Context): MutableList<AppEntry?> =
+        context.assets.open("catalog.json").use { input ->
+            Catalog.read(String(input.readAllBytes(), StandardCharsets.UTF_8))!!
+        }
+
+    private fun mergeMigrations(
+        latest: MutableList<AppEntry?>?,
+        bundled: MutableList<AppEntry?>,
+    ): MutableList<AppEntry?> {
+        val rules = bundled.filterNotNull().filter { it.migration != null }.associateBy { it.repo }
+        val entries = latest!!.filterNotNull()
+        val cachedListPredatesMigration = entries.none { it.migration != null }
+        val merged = entries.map { app ->
+            if (app.migration == null) rules[app.repo] ?: app else app
+        } + if (cachedListPredatesMigration) rules.values.filter { rule -> entries.none { it.repo == rule.repo } }
+            else emptyList()
+        return List.copyOf<AppEntry?>(merged)
+    }
+
     @JvmStatic
     @Throws(Exception::class)
     fun load(context: Context): MutableList<AppEntry?>? {
-        val bundled = context.getAssets().open("catalog.json").use { input ->
-            Catalog.read(String(input.readAllBytes(), StandardCharsets.UTF_8))!!
-        }
-        val cache = File(context.getFilesDir(), "catalog.json")
+        val bundled = bundled(context)
+        val cache = File(context.filesDir, "catalog.json")
         if (!cache.isFile()) return bundled
         return try {
-            val migrations = bundled.filterNotNull().filter { it.migration != null }.associateBy { it.repo }
-            val cached = Catalog.read(Io.read(cache))!!.filterNotNull()
-            val merged = cached.map { app ->
-                if (app.migration == null) migrations[app.repo] ?: app else app
-            } + migrations.values.filter { migration -> cached.none { it.repo == migration.repo } }
-            List.copyOf<AppEntry?>(merged)
+            mergeMigrations(read(Io.read(cache)), bundled)
         } catch (ignored: Exception) {
             bundled
         }
@@ -59,7 +71,7 @@ object Catalog {
                 null,
                 512000,
             )
-        val result = Catalog.read(response!!.text)
+        val result = mergeMigrations(Catalog.read(response!!.text), bundled(c))
         Io.write(File(c.getFilesDir(), "catalog.json"), response!!.text!!)
         return result
     }

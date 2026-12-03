@@ -79,7 +79,7 @@ class AppDetailActivity : InstallerActivity() {
             if (installed != null) {
                 val uninstall = Ui.button(this, R.string.migration_uninstall_previous, false)!!
                 uninstall.setOnClickListener {
-                    if (InstalledApp.fresh(this, app!!)?.enabled == true) {
+                    if (InstalledApp.fresh(this, app!!)?.enabled == true && PackageMigration.trustedReplacement(this, app!!)) {
                         startActivity(
                             Intent(
                                 Intent.ACTION_DELETE,

@@ -1,6 +1,8 @@
 package dev.ryuya.androidmods
 
 import android.content.Context
+import android.content.pm.PackageManager
+import java.security.MessageDigest
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -25,5 +27,20 @@ data class PackageMigration(val previousPackage: String, val firstVersion: Strin
 
         fun previous(context: Context, app: AppEntry): InstalledApp? =
             app.migration?.previousPackage?.let { InstalledApp.read(context, it) }
+
+        fun trustedReplacement(context: Context, app: AppEntry): Boolean {
+            val pkg = app.packageName ?: return false
+            val flags = PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
+            return try {
+                val signatures = context.packageManager.getPackageInfo(pkg, flags)
+                    .signingInfo?.apkContentsSigners ?: return false
+                if (signatures.size != 1) return false
+                val digest = MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray())
+                    .joinToString("") { "%02x".format(it) }
+                app.certificates?.contains(digest) == true
+            } catch (_: PackageManager.NameNotFoundException) {
+                false
+            }
+        }
     }
 }
