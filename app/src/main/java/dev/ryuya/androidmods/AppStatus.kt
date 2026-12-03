@@ -11,7 +11,13 @@ object AppStatus {
             return c.getString(R.string.downloading)
         val installed = InstalledApp.read(c, app)
         val release = state.release(app)
-        if (installed == null) return c.getString(R.string.not_installed)
+        val previous = PackageMigration.previous(c, app)
+        if (installed == null) return c.getString(
+            if (previous != null) R.string.migration_needed else R.string.not_installed,
+        )
+        if (previous != null && !ReleasePolicy.update(installed.code, installed.name, release)) {
+            return c.getString(R.string.migration_remove_previous)
+        }
         if (release == null)
             return c.getString(
                 if (state.errors.containsKey(app.repo)) R.string.cached else R.string.no_release

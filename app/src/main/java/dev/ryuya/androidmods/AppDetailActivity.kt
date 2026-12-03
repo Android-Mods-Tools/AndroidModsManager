@@ -47,12 +47,13 @@ class AppDetailActivity : InstallerActivity() {
         if (body == null) return
         val currentRelease = state!!.release(app!!)
         val shutterNeedsPermission = ShutterMuteSetup.needsPermission(this, app!!)
+        val previous = PackageMigration.previous(this, app!!)
         val key: String =
             (AppStatus.label(this, state!!, app!!) +
                 InstalledApp.read(this, app!!) +
                 (if (currentRelease == null) "" else currentRelease.tag) +
                 state!!.downloading +
-                state!!.downloadError + shutterNeedsPermission)
+                state!!.downloadError + shutterNeedsPermission + previous)
         if (key == renderedKey) {
             if (downloadProgress != null)
                 downloadProgress!!.setText(
@@ -72,6 +73,24 @@ class AppDetailActivity : InstallerActivity() {
         val installed = InstalledApp.read(this, app!!)
         val release = state!!.release(app!!)
         val ready = ReadyStore.read(this, app!!)
+        if (previous != null) {
+            intro.addView(Ui.text(this, getString(R.string.migration_previous_version, previous.name), false))
+            intro.addView(Ui.text(this, getString(R.string.migration_instructions), false))
+            if (installed != null) {
+                val uninstall = Ui.button(this, R.string.migration_uninstall_previous, false)!!
+                uninstall.setOnClickListener {
+                    if (InstalledApp.fresh(this, app!!)?.enabled == true) {
+                        startActivity(
+                            Intent(
+                                Intent.ACTION_DELETE,
+                                Uri.fromParts("package", app!!.migration!!.previousPackage, null),
+                            )
+                        )
+                    }
+                }
+                intro.addView(uninstall, LayoutParams(-1, -2))
+            }
+        }
         if (installed != null)
             intro.addView(
                 Ui.text(this, getString(R.string.installed_version, installed.name), false)

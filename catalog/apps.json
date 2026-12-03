@@ -13,23 +13,31 @@
     },
     {
       "repo": "DarkAppTools",
-      "packageName": "dev.ryuya.darkapps",
+      "packageName": "net.ryuya_dev.darkapps",
       "title": "Dark App Tools",
       "description": "セサミ・povo・UgreenConnectのダーク表示",
       "category": "appearance",
       "certificates": [
         "c2020a1338f2504d893b368edfb77b0ab76cedeb8016df42876439a1cc92acd6"
-      ]
+      ],
+      "replaces": {
+        "packageName": "dev.ryuya.darkapps",
+        "firstVersion": "0.4.28"
+      }
     },
     {
       "repo": "package-installer-compat",
-      "packageName": "dev.ryuya.packageinstallercompat",
+      "packageName": "net.ryuya_dev.packageinstallercompat",
       "title": "Package Installer Compatibility",
       "description": "APKのインストール制限を切り替え、失敗理由を表示",
       "category": "device",
       "certificates": [
         "2e055d8ff93ef42bb8719e230044aa97aaa1c0cd28214ed148f4d48b142962ed"
-      ]
+      ],
+      "replaces": {
+        "packageName": "dev.ryuya.packageinstallercompat",
+        "firstVersion": "0.2.18"
+      }
     },
     {
       "repo": "tail-adb",
@@ -43,13 +51,17 @@
     },
     {
       "repo": "legacy-game-tools",
-      "packageName": "dev.ryuya.legacygametools",
+      "packageName": "net.ryuya_dev.legacygametools",
       "title": "Legacy Game Tools",
       "description": "古い体験版ゲームの起動互換性を改善",
       "category": "device",
       "certificates": [
         "f3a3227d5836f3906b033b82e894b493f82b779fda1d3972b30ebfd7e2cff3f0"
-      ]
+      ],
+      "replaces": {
+        "packageName": "dev.ryuya.legacygametools",
+        "firstVersion": "0.2.7"
+      }
     },
     {
       "repo": "rain-compatibility-tools",
@@ -60,6 +72,34 @@
       "certificates": [
         "7fff3c5765ee1fb0a351c286ec190de50905feac997c9a991befe6fd6fb4c281"
       ]
+    },
+    {
+      "repo": "ProfileTools",
+      "packageName": "net.ryuya_dev.profiletools",
+      "title": "Profile Tools",
+      "description": "Profile Tools",
+      "category": "device",
+      "certificates": [
+        "b7677fe96887f0e63033f85a310a2000da3c92103cab14c8f8c95f19d3358d5c"
+      ],
+      "replaces": {
+        "packageName": "dev.ryuya.profiletools",
+        "firstVersion": "0.2.2"
+      }
+    },
+    {
+      "repo": "SpeakerSoundTools",
+      "packageName": "net.ryuya_dev.speakersoundtools",
+      "title": "Speaker Sound Tools",
+      "description": "Speaker Sound Tools",
+      "category": "device",
+      "certificates": [
+        "9b6df41776b814bfc9cfac7d0fbc35b485ddadfe52580856afec7ba3e94778ee"
+      ],
+      "replaces": {
+        "packageName": "dev.ryuya.speakersoundtools",
+        "firstVersion": "0.1.1"
+      }
     }
   ]
 }

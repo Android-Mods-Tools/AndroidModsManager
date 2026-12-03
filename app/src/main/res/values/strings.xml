@@ -97,4 +97,9 @@
     <string name="close">Close</string>
     <string name="version_label">Version %1$s</string>
     <string name="reload_note">For a module update, follow the reload instructions in its release notes.</string>
+    <string name="migration_previous_version">Previous app: %1$s</string>
+    <string name="migration_uninstall_previous">Uninstall previous app</string>
+    <string name="migration_instructions">Before installing, disable the previous module in Vector. Check the new app before removing the old one. Settings and scopes may need to be set up again.</string>
+    <string name="migration_needed">Move to the new app</string>
+    <string name="migration_remove_previous">Previous app still installed</string>
 </resources>

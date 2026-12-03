@@ -293,6 +293,7 @@ class MainActivity : InstallerActivity() {
         for (item in state!!.apps!!) key.append(item!!.repo)
             .append(AppStatus.label(this, state!!, item!!))
             .append(InstalledApp.read(this, item!!))
+            .append(PackageMigration.previous(this, item!!))
         if (key.toString() == renderedKey) return
         renderedKey = key.toString()
         appList!!.removeAllViews()
@@ -301,7 +302,8 @@ class MainActivity : InstallerActivity() {
         var updating: Int = 0
         val needle = TextCompatibility.strip(search).lowercase()
         for (app in state!!.apps!!) {
-            val installed: Boolean = InstalledApp.read(this, app!!) != null
+            val installed = InstalledApp.read(this, app!!) != null ||
+                PackageMigration.previous(this, app!!) != null
             val visible: Boolean =
                 (filter == 0 || filter == 1 && installed || filter == 2 && !installed) &&
                     (app.title + " " + app.description + " " + app.packageName)
@@ -311,7 +313,8 @@ class MainActivity : InstallerActivity() {
                 row(appList, app!!)
                 shown++
             }
-            if (state!!.update(app!!) || ReadyStore.read(this, app!!) != null) {
+            if (state!!.update(app!!) || ReadyStore.read(this, app!!) != null ||
+                PackageMigration.previous(this, app!!) != null) {
                 row(updateList, app!!)
                 updating++
             }
@@ -342,11 +345,15 @@ class MainActivity : InstallerActivity() {
         header.addView(title, LayoutParams(0, -2, 1f))
         title.addView(Ui.text(this, app.title, true))
         val installed = InstalledApp.read(this, app)
+        val previous = PackageMigration.previous(this, app)
         title.addView(
             Ui.text(
                 this,
-                if (installed == null) getString(R.string.not_installed)
-                else getString(R.string.installed_version, installed.name),
+                when {
+                    installed != null -> getString(R.string.installed_version, installed.name)
+                    previous != null -> getString(R.string.migration_previous_version, previous.name)
+                    else -> getString(R.string.not_installed)
+                },
                 false,
             ),
         )

@@ -6,6 +6,16 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <queries>
+        <package android:name="dev.ryuya.darkapps"/>
+        <package android:name="dev.ryuya.legacygametools"/>
+        <package android:name="dev.ryuya.packageinstallercompat"/>
+        <package android:name="dev.ryuya.profiletools"/>
+        <package android:name="dev.ryuya.speakersoundtools"/>
+        <package android:name="net.ryuya_dev.darkapps"/>
+        <package android:name="net.ryuya_dev.legacygametools"/>
+        <package android:name="net.ryuya_dev.packageinstallercompat"/>
+        <package android:name="net.ryuya_dev.profiletools"/>
+        <package android:name="net.ryuya_dev.speakersoundtools"/>
         <package android:name="net.ryuya.dev.galaxyshutter.mute"/>
         <intent>
             <action android:name="android.intent.action.MAIN"/>

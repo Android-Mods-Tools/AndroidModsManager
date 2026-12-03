@@ -24,17 +24,20 @@ data class InstalledApp(val code: Long, val name: String?, val enabled: Boolean)
         @JvmStatic
         @Synchronized
         fun read(c: Context, app: AppEntry): InstalledApp? {
-            return InstalledApp.CACHE.computeIfAbsent(app.packageName) { key: String? ->
-                    Optional.ofNullable<InstalledApp>(InstalledApp.fresh(c, app))
-                }!!
-                .orElse(null)
+            return read(c, app.packageName!!)
         }
+
+        @Synchronized
+        fun read(c: Context, packageName: String): InstalledApp? =
+            CACHE.computeIfAbsent(packageName) { Optional.ofNullable(fresh(c, packageName)) }!!.orElse(null)
 
         @JvmStatic
         @Synchronized
-        fun fresh(c: Context, app: AppEntry): InstalledApp? {
+        fun fresh(c: Context, app: AppEntry): InstalledApp? = fresh(c, app.packageName!!)
+
+        private fun fresh(c: Context, packageName: String): InstalledApp? {
             try {
-                val info = c.getPackageManager().getPackageInfo(app.packageName!!, 0)
+                val info = c.getPackageManager().getPackageInfo(packageName, 0)
                 return InstalledApp(
                     info.getLongVersionCode(),
                     info.versionName,

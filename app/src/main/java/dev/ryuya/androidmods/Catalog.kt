@@ -33,13 +33,20 @@ object Catalog {
     @JvmStatic
     @Throws(Exception::class)
     fun load(context: Context): MutableList<AppEntry?>? {
+        val bundled = context.getAssets().open("catalog.json").use { input ->
+            Catalog.read(String(input.readAllBytes(), StandardCharsets.UTF_8))!!
+        }
         val cache = File(context.getFilesDir(), "catalog.json")
-        if (cache.isFile())
-            try {
-                return Catalog.read(Io.read(cache))
-            } catch (ignored: Exception) {}
-        context.getAssets().open("catalog.json").use { `in` ->
-            return Catalog.read(String(`in`.readAllBytes(), StandardCharsets.UTF_8))
+        if (!cache.isFile()) return bundled
+        return try {
+            val migrations = bundled.filterNotNull().filter { it.migration != null }.associateBy { it.repo }
+            val cached = Catalog.read(Io.read(cache))!!.filterNotNull()
+            val merged = cached.map { app ->
+                if (app.migration == null) migrations[app.repo] ?: app else app
+            } + migrations.values.filter { migration -> cached.none { it.repo == migration.repo } }
+            List.copyOf<AppEntry?>(merged)
+        } catch (ignored: Exception) {
+            bundled
         }
     }
 

@@ -15,6 +15,7 @@ data class AppEntry(
     val description: String?,
     val category: String?,
     val certificates: MutableSet<String?>?,
+    val migration: PackageMigration? = null,
 ) {
     fun repositoryUrl(): String? {
         return "https://github.com/Android-Mods-Tools/" + repo
@@ -47,6 +48,7 @@ data class AppEntry(
                 value.optString("description"),
                 value.optString("category", "device"),
                 Set.copyOf<String?>(certs),
+                PackageMigration.parse(value.optJSONObject("replaces"), pkg),
             )
         }
     }

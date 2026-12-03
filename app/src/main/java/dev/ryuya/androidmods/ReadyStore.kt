@@ -15,16 +15,19 @@ object ReadyStore {
         return folder
     }
 
+    private fun storageName(app: AppEntry): String? =
+        if (app.migration != null) app.packageName else app.repo
+
     @JvmStatic
     fun file(c: Context, app: AppEntry): File? {
-        return File(ReadyStore.folder(c), app.repo + ".apk")
+        return File(ReadyStore.folder(c), storageName(app) + ".apk")
     }
 
     @JvmStatic
     fun read(c: Context, app: AppEntry): ReadyStore.Ready? {
         try {
             val data =
-                JSONObject(ManagerState.get(c)!!.preferences.getString("ready_" + app.repo, "{}"))
+                JSONObject(ManagerState.get(c)!!.preferences.getString("ready_" + storageName(app), "{}"))
             val file = ReadyStore.file(c, app)
             if (!file!!.isFile()) return null
             val installed = InstalledApp.read(c, app)
@@ -50,13 +53,13 @@ object ReadyStore {
         ManagerState.get(c!!)!!
             .preferences
             .edit()
-            .putString("ready_" + app.repo, data.toString())
+            .putString("ready_" + storageName(app), data.toString())
             .apply()
     }
 
     @JvmStatic
     fun clear(c: Context, app: AppEntry) {
-        ManagerState.get(c)!!.preferences.edit().remove("ready_" + app.repo).apply()
+        ManagerState.get(c)!!.preferences.edit().remove("ready_" + storageName(app)).apply()
         ReadyStore.file(c, app)!!.delete()
     }
 

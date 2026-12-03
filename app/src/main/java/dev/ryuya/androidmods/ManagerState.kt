@@ -69,10 +69,11 @@ class ManagerState private constructor(c: Context) {
     }
 
     fun release(app: AppEntry): Release? {
-        return ReleasePolicy.choose(
-            feeds.getOrDefault(app.repo, java.util.List.of<Release?>())!!,
-            previews(),
-        )
+        val releases = feeds.getOrDefault(app.repo, java.util.List.of<Release?>())!!
+        val compatible = app.migration?.let { migration ->
+            releases.filter(migration::includes).toMutableList()
+        } ?: releases
+        return ReleasePolicy.choose(compatible, previews())
     }
 
     fun find(repo: String?): AppEntry? {
@@ -82,8 +83,9 @@ class ManagerState private constructor(c: Context) {
 
     fun update(app: AppEntry): Boolean {
         val installed = InstalledApp.read(context, app)
-        return installed != null &&
-            ReleasePolicy.update(installed.code, installed.name, release(app))
+        val available = release(app) ?: return false
+        if (installed != null) return ReleasePolicy.update(installed.code, installed.name, available)
+        return PackageMigration.previous(context, app) != null
     }
 
     fun refresh(force: Boolean) {
