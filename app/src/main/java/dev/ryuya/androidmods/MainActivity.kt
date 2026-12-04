@@ -13,11 +13,13 @@ import android.view.Gravity
 import android.view.MenuItem
 import android.view.MenuItem.OnMenuItemClickListener
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.CompoundButton
 import android.widget.CompoundButton.OnCheckedChangeListener
-import android.widget.ImageView
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.LinearLayout.LayoutParams
+import androidx.appcompat.view.ContextThemeWrapper
 import com.google.android.material.R as MR
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
@@ -34,12 +36,15 @@ import java.text.DateFormat
 import java.util.ArrayList
 import java.util.Date
 import java.util.HashMap
+import java.util.HashSet
 
 /* A searchable catalog, a focused update queue, and user-controlled release channels. */
 class MainActivity : InstallerActivity() {
     private var tabs: SettingsTabs? = null
     private var appList: LinearLayout? = null
     private var updateList: LinearLayout? = null
+    private var updatesPanel: LinearLayout? = null
+    private var updatesEmpty: MaterialTextView? = null
     private var summary: MaterialTextView? = null
     private var lastCheck: MaterialTextView? = null
     private var githubTokenStatus: MaterialTextView? = null
@@ -54,6 +59,7 @@ class MainActivity : InstallerActivity() {
     private var built: Boolean = false
     private var renderedKey: String = ""
     private val icons: MutableMap<String?, Drawable?> = HashMap<String?, Drawable?>()
+    private val fallbackIcons = HashSet<String?>()
 
     public override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
@@ -82,9 +88,10 @@ class MainActivity : InstallerActivity() {
         if (state!!.preferences.getBoolean("auto_check", true)) state!!.refresh(false)
     }
 
-    /* Presentation helpers: Material 3 type roles, muted secondary text and vertical rhythm. */
+    /* Presentation helpers: Material 3 type roles, muted secondary text and explicit rhythm. */
     private fun style(view: MaterialTextView, appearance: Int, muted: Boolean): MaterialTextView {
         view.setTextAppearance(appearance)
+        view.setPadding(0, 0, 0, 0)
         if (muted) view.setTextColor(MaterialColors.getColor(view, MR.attr.colorOnSurfaceVariant))
         return view
     }
@@ -96,29 +103,50 @@ class MainActivity : InstallerActivity() {
     }
 
     private fun buildApps(page: LinearLayout) {
-        val top = Ui.card(this, page, true)
-        summary = style(Ui.text(this, "", true), MR.style.TextAppearance_Material3_TitleMedium, false)
-        top.addView(summary, LayoutParams(-1, -2))
-        lastCheck = style(Ui.text(this, "", false), MR.style.TextAppearance_Material3_BodySmall, true)
-        top.addView(lastCheck, spaced(2))
-        check = Ui.button(this, R.string.check_updates, true)
+        // Compact status header instead of a hero card. The counts get the full width (they are
+        // the page's focal line); the timestamp and the check action share the line below, so
+        // large or Japanese text wraps the timestamp rather than squeezing the counts.
+        summary = style(Ui.text(this, "", true), MR.style.TextAppearance_Material3_TitleLarge, false)
+        summary!!.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0)
+        page.addView(summary, LayoutParams(-1, -2))
+        val header = LinearLayout(this)
+        header.setGravity(Gravity.CENTER_VERTICAL)
+        lastCheck = style(Ui.text(this, "", false), MR.style.TextAppearance_Material3_BodyMedium, true)
+        lastCheck!!.setPadding(Ui.dp(this, 4), 0, 0, 0)
+        header.addView(lastCheck, LayoutParams(0, -2, 1f))
+        check = Ui.tonal(this, R.string.check_updates)
         check!!.setOnClickListener(
             android.view.View.OnClickListener { v: View? -> state!!.refresh(true) },
         )
-        check!!.setMinHeight(Ui.dp(this, 48))
-        top.addView(check, spaced(16))
+        val checkParams = LayoutParams(-2, -2)
+        checkParams.marginStart = Ui.dp(this, 12)
+        header.addView(check, checkParams)
+        page.addView(header, spaced(2))
         progress = LinearProgressIndicator(this)
         progress!!.setIndeterminate(true)
-        top.addView(progress, spaced(12, Ui.dp(this, 4)))
+        progress!!.setTrackCornerRadius(Ui.dp(this, 2))
+        page.addView(progress, spaced(10))
         activityMessage =
             style(Ui.text(this, "", false), MR.style.TextAppearance_Material3_BodySmall, true)
         activityMessage!!.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)
-        top.addView(activityMessage, spaced(8))
+        activityMessage!!.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0)
+        page.addView(activityMessage, spaced(6))
+
+        // Pill search bar: filled, no outline, hint inside, clear button when typing.
         val field = TextInputLayout(this)
-        field.setHint(R.string.search_apps)
-        field.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE)
+        field.setHintEnabled(false)
+        field.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_FILLED)
+        val radius = Ui.dp(this, 28).toFloat()
+        field.setBoxCornerRadii(radius, radius, radius, radius)
+        field.setBoxStrokeWidth(0)
+        field.setBoxStrokeWidthFocused(0)
+        field.setBoxBackgroundColor(Ui.color(this, MR.attr.colorSurfaceContainerHigh))
+        field.setStartIconDrawable(androidx.appcompat.R.drawable.abc_ic_search_api_material)
+        field.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT)
         val input = TextInputEditText(field.getContext())
+        input.setHint(R.string.search_apps)
         input.setSingleLine(true)
+        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH)
         input.setText(search)
         field.addView(input, LayoutParams(-1, -2))
         page.addView(field, spaced(16))
@@ -139,19 +167,21 @@ class MainActivity : InstallerActivity() {
                 override fun afterTextChanged(s: Editable?) {}
             },
         )
+        // One line of filters that scrolls sideways instead of wrapping onto a second row.
         val chips = ChipGroup(this)
+        chips.setSingleLine(true)
         chips.setSingleSelection(true)
         chips.setSelectionRequired(true)
         chips.setChipSpacingHorizontal(Ui.dp(this, 8))
+        val chipContext = ContextThemeWrapper(this, R.style.ThemeOverlay_Mods_FilterChip)
         val names =
             intArrayOf(R.string.all_apps, R.string.installed_filter, R.string.available_filter)
         for (i in names.indices) {
             val which: Int = i
-            val chip = Chip(this)
+            val chip = Chip(chipContext)
             chip.setId(View.generateViewId())
             chip.setText(names[i])
             chip.setCheckable(true)
-            chip.setMinHeight(Ui.dp(this, 48))
             chips.addView(chip)
             chip.setChecked(filter == i)
             chip.setOnCheckedChangeListener(
@@ -163,38 +193,18 @@ class MainActivity : InstallerActivity() {
                 },
             )
         }
-        page.addView(chips, spaced(8))
-        appList = Ui.vertical(this)
-        page.addView(appList, spaced(4))
-        empty =
-            style(
-                Ui.text(this, getString(R.string.no_results), false),
-                MR.style.TextAppearance_Material3_BodyMedium,
-                true,
-            )
-        empty!!.setGravity(Gravity.CENTER_HORIZONTAL)
-        empty!!.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 24))
+        val chipScroll = HorizontalScrollView(this)
+        chipScroll.setHorizontalScrollBarEnabled(false)
+        chipScroll.addView(chips, android.widget.FrameLayout.LayoutParams(-2, -2))
+        page.addView(chipScroll, spaced(4))
+        appList = Ui.group(this, page, 8)
+        empty = Ui.empty(this, getString(R.string.no_results))
         page.addView(empty, LayoutParams(-1, -2))
     }
 
     private fun buildUpdates(page: LinearLayout) {
-        val intro = Ui.card(this, page, true)
-        intro.addView(
-            style(
-                Ui.text(this, getString(R.string.updates_tab), true),
-                MR.style.TextAppearance_Material3_TitleMedium,
-                false,
-            ),
-            LayoutParams(-1, -2),
-        )
-        intro.addView(
-            style(
-                Ui.text(this, getString(R.string.batch_note), false),
-                MR.style.TextAppearance_Material3_BodyMedium,
-                true,
-            ),
-            spaced(4),
-        )
+        // Action first, then its consequence as a caption: the button is the focus of this page.
+        updatesPanel = Ui.vertical(this)
         batch = Ui.button(this, R.string.download_all, true)
         batch!!.setOnClickListener(
             android.view.View.OnClickListener { v: View? ->
@@ -206,9 +216,9 @@ class MainActivity : InstallerActivity() {
                 download(repos, false)
             },
         )
-        batch!!.setMinHeight(Ui.dp(this, 48))
-        intro.addView(batch, spaced(16))
-        installAll = Ui.button(this, R.string.install_all, false)
+        batch!!.setMinHeight(Ui.dp(this, 56))
+        updatesPanel!!.addView(batch, LayoutParams(-1, -2))
+        installAll = Ui.tonal(this, R.string.install_all)
         installAll!!.setOnClickListener(
             android.view.View.OnClickListener { v: View? ->
                 val repos = ArrayList<String?>()
@@ -217,65 +227,92 @@ class MainActivity : InstallerActivity() {
                 installPrepared(repos)
             },
         )
-        installAll!!.setMinHeight(Ui.dp(this, 48))
-        intro.addView(installAll, spaced(8))
-        updateList = Ui.vertical(this)
-        page.addView(updateList, spaced(4))
+        installAll!!.setMinHeight(Ui.dp(this, 56))
+        updatesPanel!!.addView(installAll, spaced(4))
+        val batchNote =
+            style(
+                Ui.text(this, getString(R.string.batch_note), false),
+                MR.style.TextAppearance_Material3_BodyMedium,
+                true,
+            )
+        batchNote.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0)
+        updatesPanel!!.addView(batchNote, spaced(8))
+        page.addView(updatesPanel, LayoutParams(-1, -2))
+        updateList = Ui.group(this, page, 16)
+        updatesEmpty = Ui.empty(this, getString(R.string.no_updates))
+        page.addView(updatesEmpty, LayoutParams(-1, -2))
     }
 
     private fun buildSettings(page: LinearLayout?) {
-        val channels = Ui.card(this, page!!, false)
+        Ui.section(this, page!!, getString(R.string.updates_tab), 0)
+        val channels = Ui.group(this, page, 0)
         toggle(channels, R.string.previews, R.string.previews_note, "previews", true)
+        Ui.divider(this, channels, 16)
         toggle(channels, R.string.auto_check, R.string.auto_check_note, "auto_check", true)
-        val sources = Ui.card(this, page!!, false)
-        heading(sources, R.string.network_title)
-        note(sources, getString(R.string.network_note), 4)
-        note(sources, getString(R.string.permissions_note), 8)
-        val token = Ui.button(this, R.string.github_token_title, false)!!
-        token.setOnClickListener { GitHubTokenDialog.show(this, state!!) }
-        sources.addView(token, spaced(12))
-        githubTokenStatus = style(
-            Ui.text(this, "", false), MR.style.TextAppearance_Material3_BodyMedium, true,
-        )
-        sources.addView(githubTokenStatus, spaced(4))
-        val about = Ui.card(this, page!!, false)
-        heading(about, R.string.about)
-        note(about, getString(R.string.version_label, BuildConfig.VERSION_NAME), 4)
-        note(about, getString(R.string.privacy), 8)
-        val licenses = Ui.button(this, R.string.legal_title, false)
-        licenses!!.setOnClickListener(
+        // Update sources: the one actionable item (token) is a row; the explanations sit below
+        // the group as footnotes so the group itself stays scannable.
+        Ui.section(this, page, getString(R.string.network_title), 28)
+        val sources = Ui.group(this, page, 0)
+        githubTokenStatus =
+            Ui.navRow(
+                this,
+                sources,
+                getString(R.string.github_token_title),
+                android.view.View.OnClickListener { v: View? -> GitHubTokenDialog.show(this, state!!) },
+            )
+        Ui.footnote(this, page, getString(R.string.network_note), 10)
+        Ui.footnote(this, page, getString(R.string.permissions_note), 8)
+
+        Ui.section(this, page, getString(R.string.about), 28)
+        val about = Ui.group(this, page, 0)
+        note(about, getString(R.string.version_label, BuildConfig.VERSION_NAME), true)
+        Ui.divider(this, about, 16)
+        Ui.navRow(
+            this,
+            about,
+            getString(R.string.legal_title),
             android.view.View.OnClickListener { v: View? ->
                 startActivity(Intent(this, LicensesActivity::class.java))
             },
         )
-        licenses.setMinHeight(Ui.dp(this, 48))
-        about.addView(licenses, spaced(16))
-        val github = Ui.button(this, R.string.source, false)
-        github!!.setOnClickListener(
+        Ui.divider(this, about, 16)
+        Ui.navRow(
+            this,
+            about,
+            getString(R.string.source),
             android.view.View.OnClickListener { v: View? ->
                 Ui.browse(this, "https://github.com/Android-Mods-Tools/AndroidModsManager")
             },
         )
-        github.setMinHeight(Ui.dp(this, 48))
-        about.addView(github, spaced(8))
+        Ui.footnote(this, page, getString(R.string.privacy), 10)
     }
 
-    private fun heading(parent: LinearLayout, title: Int) {
-        parent.addView(
+    /* Shows the token state under the token row; problems are tinted with the error colour. */
+    private fun showTokenStatus(status: Int) {
+        val v = githubTokenStatus ?: return
+        v.setText(status)
+        v.setVisibility(View.VISIBLE)
+        val problem =
+            status == R.string.github_token_rejected || status == R.string.github_token_unavailable
+        v.setTextColor(
+            Ui.color(
+                this,
+                if (problem) androidx.appcompat.R.attr.colorError else MR.attr.colorOnSurfaceVariant,
+            )
+        )
+    }
+
+    /* A read-only row inside a group. Primary rows use body-large on-surface text. */
+    private fun note(parent: LinearLayout, text: String, primary: Boolean) {
+        val v =
             style(
-                Ui.text(this, getString(title), true),
-                MR.style.TextAppearance_Material3_TitleMedium,
-                false,
-            ),
-            LayoutParams(-1, -2),
-        )
-    }
-
-    private fun note(parent: LinearLayout, text: String, top: Int) {
-        parent.addView(
-            style(Ui.text(this, text, false), MR.style.TextAppearance_Material3_BodyMedium, true),
-            spaced(top),
-        )
+                Ui.text(this, text, false),
+                if (primary) MR.style.TextAppearance_Material3_BodyLarge
+                else MR.style.TextAppearance_Material3_BodyMedium,
+                !primary,
+            )
+        v.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14))
+        parent.addView(v, LayoutParams(-1, -2))
     }
 
     private fun toggle(
@@ -285,17 +322,20 @@ class MainActivity : InstallerActivity() {
         key: String?,
         fallback: Boolean,
     ) {
+        val cell = Ui.vertical(this)
+        cell.setPadding(Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 14))
         val toggle = MaterialSwitch(this)
         toggle.setText(title)
         toggle.setTextAppearance(MR.style.TextAppearance_Material3_BodyLarge)
-        toggle.setMinHeight(Ui.dp(this, 56))
+        toggle.setMinHeight(Ui.dp(this, 48))
         toggle.setChecked(state!!.preferences.getBoolean(key, fallback))
-        parent.addView(toggle, LayoutParams(-1, -2))
+        cell.addView(toggle, LayoutParams(-1, -2))
         val caption =
-            style(Ui.text(this, getString(note), false), MR.style.TextAppearance_Material3_BodySmall, true)
-        val params = LayoutParams(-1, -2)
-        params.bottomMargin = Ui.dp(this, 8)
-        parent.addView(caption, params)
+            style(Ui.text(this, getString(note), false), MR.style.TextAppearance_Material3_BodyMedium, true)
+        // Keep the explanation under the label, clear of the switch track.
+        caption.setPadding(0, 0, Ui.dp(this, 64), 0)
+        cell.addView(caption, LayoutParams(-1, -2))
+        parent.addView(cell, LayoutParams(-1, -2))
         toggle.setOnCheckedChangeListener(
             OnCheckedChangeListener { b: CompoundButton?, on: Boolean ->
                 state!!.preferences.edit().putBoolean(key, on).apply()
@@ -307,7 +347,7 @@ class MainActivity : InstallerActivity() {
     override fun refreshView() {
         if (!built) return
         val tokenStatus = state!!.gitHubTokenStatus()
-        githubTokenStatus?.setText(tokenStatus)
+        showTokenStatus(tokenStatus)
         var installed: Int = 0
         var updates: Int = 0
         var ready: Int = 0
@@ -355,7 +395,10 @@ class MainActivity : InstallerActivity() {
         activityMessage!!.setText(message)
         activityMessage!!.setVisibility(if (message.isEmpty()) View.GONE else View.VISIBLE)
         batch!!.setEnabled(!state!!.downloading && updates > 0)
+        // A dead "download all" button is noise; show the batch panel only when it can act.
+        batch!!.setVisibility(if (updates > 0) View.VISIBLE else View.GONE)
         installAll!!.setVisibility(if (ready > 0) View.VISIBLE else View.GONE)
+        updatesPanel!!.setVisibility(if (updates > 0 || ready > 0) View.VISIBLE else View.GONE)
         renderLists()
     }
 
@@ -391,78 +434,97 @@ class MainActivity : InstallerActivity() {
                 shown++
             }
             if (state!!.update(app!!) || ReadyStore.read(this, app!!) != null ||
-                PackageMigration.previous(this, app!!) != null) {
+                PackageMigration.previous(this, app!!) != null
+            ) {
                 row(updateList, app!!)
                 updating++
             }
         }
         empty!!.setVisibility(if (shown == 0) View.VISIBLE else View.GONE)
-        if (updating == 0) {
-            val none =
-                style(
-                    Ui.text(this, getString(R.string.no_updates), false),
-                    MR.style.TextAppearance_Material3_BodyMedium,
-                    true,
-                )
-            none.setGravity(Gravity.CENTER_HORIZONTAL)
-            none.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 24))
-            updateList!!.addView(none, LayoutParams(-1, -2))
+        (appList!!.getParent() as View).setVisibility(if (shown == 0) View.GONE else View.VISIBLE)
+        updatesEmpty!!.setVisibility(if (updating == 0) View.VISIBLE else View.GONE)
+        (updateList!!.getParent() as View)
+            .setVisibility(if (updating == 0) View.GONE else View.VISIBLE)
+        val updatesTab = tabs?.tabs?.getTabAt(1)
+        if (updatesTab != null) {
+            if (updating > 0) {
+                val badge = updatesTab.getOrCreateBadge()
+                badge.setBackgroundColor(Ui.color(this, androidx.appcompat.R.attr.colorPrimary))
+                badge.setBadgeTextColor(Ui.color(this, MR.attr.colorOnPrimary))
+                badge.setNumber(updating)
+                // Default anchoring overlaps the end of the label; nudge it clear of the text.
+                badge.setHorizontalOffset(-Ui.dp(this, 6))
+                badge.setVerticalOffset(Ui.dp(this, 4))
+                badge.setVisible(true)
+            } else updatesTab.removeBadge()
         }
     }
 
+    /* Status tone is derived from the same state the label is; text always carries the meaning. */
+    private fun tone(app: AppEntry): Int =
+        when {
+            ReadyStore.read(this, app) != null || state!!.update(app) -> Ui.TONE_ACCENT
+            PackageMigration.previous(this, app) != null -> Ui.TONE_WARN
+            else -> Ui.TONE_NEUTRAL
+        }
+
     private fun row(parent: LinearLayout?, app: AppEntry) {
-        val body = Ui.card(this, parent!!, false)
-        val header = LinearLayout(this)
-        header.setGravity(Gravity.CENTER_VERTICAL)
-        header.setMinimumHeight(Ui.dp(this, 48))
-        val icon = ImageView(this)
+        if (parent!!.getChildCount() > 0) Ui.divider(this, parent, 76)
+        val row = LinearLayout(this)
+        row.setGravity(Gravity.CENTER_VERTICAL)
+        row.setMinimumHeight(Ui.dp(this, 72))
+        row.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12))
+        Ui.ripple(row)
         var picture = icons.get(app.repo)
         if (picture == null) {
             try {
                 picture = getPackageManager().getApplicationIcon(app.packageName!!)
             } catch (missing: NameNotFoundException) {
                 picture = getDrawable(R.drawable.ic_manager_mono)
+                fallbackIcons.add(app.repo)
             }
             icons.put(app.repo, picture)
         }
-        icon.setImageDrawable(picture)
-        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)
-        header.addView(icon, LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)))
-        val title = Ui.vertical(this)
-        title.setPadding(Ui.dp(this, 16), 0, 0, 0)
-        header.addView(title, LayoutParams(0, -2, 1f))
-        title.addView(
+        val icon = Ui.icon(this, picture, fallbackIcons.contains(app.repo), 44)
+        row.addView(icon, LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)))
+        val text = Ui.vertical(this)
+        text.setPadding(Ui.dp(this, 16), 0, 0, 0)
+        row.addView(text, LayoutParams(0, -2, 1f))
+        text.addView(
             style(Ui.text(this, app.title, true), MR.style.TextAppearance_Material3_TitleMedium, false),
             LayoutParams(-1, -2),
         )
         val installed = InstalledApp.read(this, app)
         val previous = PackageMigration.previous(this, app)
-        val subtitle =
-            when {
-                installed != null -> getString(R.string.installed_version, installed.name)
-                previous != null -> getString(R.string.migration_previous_version, previous.name)
-                else -> getString(R.string.not_installed)
-            }
-        title.addView(
-            style(Ui.text(this, subtitle, false), MR.style.TextAppearance_Material3_BodyMedium, true),
+        val subtitle = when {
+            installed != null -> getString(R.string.installed_version, installed.name)
+            previous != null -> getString(R.string.migration_previous_version, previous.name)
+            else -> getString(R.string.not_installed)
+        }
+        val status = AppStatus.label(this, state!!, app)
+        val tone = tone(app)
+        // Neutral states fold into the metadata line; actionable states get their own pill.
+        val meta =
+            if (tone == Ui.TONE_NEUTRAL && status != subtitle) "$subtitle · $status" else subtitle
+        text.addView(
+            style(Ui.text(this, meta, false), MR.style.TextAppearance_Material3_BodyMedium, true),
             spaced(2),
         )
-        body.addView(header, LayoutParams(-1, -2))
-        val status = AppStatus.label(this, state!!, app)
-        val caption =
-            style(Ui.text(this, status, false), MR.style.TextAppearance_Material3_LabelLarge, false)
-        caption.setPadding(Ui.dp(this, 56), Ui.dp(this, 8), 0, 0)
-        body.addView(caption, LayoutParams(-1, -2))
-        val card: View? = body.getParent() as View?
-        card!!.setOnClickListener(
+        if (tone != Ui.TONE_NEUTRAL) {
+            val pill = LayoutParams(-2, -2)
+            pill.topMargin = Ui.dp(this, 8)
+            text.addView(Ui.badge(this, status, tone), pill)
+        }
+        parent.addView(row, LayoutParams(-1, -2))
+        row.setOnClickListener(
             android.view.View.OnClickListener { v: View? ->
                 startActivity(
                     Intent(this, AppDetailActivity::class.java).putExtra("repo", app.repo),
                 )
             },
         )
-        card!!.setFocusable(true)
-        card.setContentDescription(app.title + ", " + subtitle + ", " + status)
+        row.setFocusable(true)
+        row.setContentDescription(app.title + ", " + subtitle + ", " + status)
     }
 
     private fun language() {

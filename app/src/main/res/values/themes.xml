@@ -8,4 +8,13 @@
         <item name="colorPrimaryContainer">@color/panel_primary_container</item>
         <item name="colorOnPrimaryContainer">@color/panel_on_primary_container</item>
     </style>
+
+    <!-- Wrapping contexts that select Material 3 component variants for programmatic views. -->
+    <style name="ThemeOverlay.Mods.TonalButton" parent="">
+        <item name="materialButtonStyle">@style/Widget.Material3.Button.TonalButton</item>
+    </style>
+
+    <style name="ThemeOverlay.Mods.FilterChip" parent="">
+        <item name="chipStyle">@style/Widget.Material3.Chip.Filter</item>
+    </style>
 </resources>

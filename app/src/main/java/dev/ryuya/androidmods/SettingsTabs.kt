@@ -33,7 +33,9 @@ constructor(
         this.saved = saved
         tabs = TabLayout(context)
         tabs.setId(R.id.settings_tabs)
-        tabs.setTabMode(TabLayout.MODE_AUTO)
+        // Equal-width tabs read as one stable navigation bar in every language and text size.
+        tabs.setTabMode(TabLayout.MODE_FIXED)
+        tabs.setTabGravity(TabLayout.GRAVITY_FILL)
         tabs.setTabIndicatorFullWidth(false)
         root.addView(tabs, android.widget.LinearLayout.LayoutParams(-1, -2))
         content = FrameLayout(context)
@@ -57,8 +59,13 @@ constructor(
         scroll.setFillViewport(true)
         val body = LinearLayout(context)
         body.setOrientation(LinearLayout.VERTICAL)
-        val padding = Math.round(20 * context.getResources().getDisplayMetrics().density)
-        body.setPadding(padding, padding, padding, padding)
+        val density = context.getResources().getDisplayMetrics().density
+        body.setPadding(
+            Math.round(16 * density),
+            Math.round(16 * density),
+            Math.round(16 * density),
+            Math.round(32 * density),
+        )
         scroll.addView(body)
         pages.add(scroll)
         val restoreY = if (saved == null) 0 else saved.getInt("page_scroll_" + index, 0)
