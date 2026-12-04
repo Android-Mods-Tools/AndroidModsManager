@@ -242,7 +242,7 @@ abstract class InstallerActivity : AppCompatActivity() {
             }
         }
         dialog.show()
-        dialog.findViewById<android.widget.TextView>(android.R.id.message)
+            .findViewById<android.widget.TextView>(android.R.id.message)
             ?.setLineSpacing(4 * resources.displayMetrics.density, 1f)
     }
 
