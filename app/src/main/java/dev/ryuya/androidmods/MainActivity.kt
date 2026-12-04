@@ -460,9 +460,14 @@ class MainActivity : InstallerActivity() {
         }
     }
 
-    /* Status tone is derived from the same state the label is; text always carries the meaning. */
-    private fun tone(app: AppEntry): Int =
+    /*
+     * Status tone follows the label: a migration label is always the tertiary "attention" tone,
+     * matching the migration notice on the detail page, even when an update also exists.
+     */
+    private fun tone(app: AppEntry, status: String?): Int =
         when {
+            status == getString(R.string.migration_needed) ||
+                status == getString(R.string.migration_remove_previous) -> Ui.TONE_WARN
             ReadyStore.read(this, app) != null || state!!.update(app) -> Ui.TONE_ACCENT
             PackageMigration.previous(this, app) != null -> Ui.TONE_WARN
             else -> Ui.TONE_NEUTRAL
@@ -502,7 +507,7 @@ class MainActivity : InstallerActivity() {
             else -> getString(R.string.not_installed)
         }
         val status = AppStatus.label(this, state!!, app)
-        val tone = tone(app)
+        val tone = tone(app, status)
         // Neutral states fold into the metadata line; actionable states get their own pill.
         val meta =
             if (tone == Ui.TONE_NEUTRAL && status != subtitle) "$subtitle · $status" else subtitle

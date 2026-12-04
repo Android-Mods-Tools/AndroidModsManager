@@ -353,8 +353,14 @@ class AppDetailActivity : InstallerActivity() {
     private fun renderNotes(input: String?, bulletIndent: Int): CharSequence? {
         if (input == null || TextCompatibility.isBlank(input)) return getString(R.string.no_notes)
         val out = SpannableStringBuilder()
+        // A heading should sit closer to its own paragraph than to the previous section, so
+        // blank lines directly after a heading (and repeated blank lines) are dropped.
+        var skipBlank = true
         for (line in TextCompatibility.split(input, "\\R")) {
+            val blank = TextCompatibility.isBlank(line)
+            if (blank && skipBlank) continue
             val heading = line.startsWith("#")
+            skipBlank = blank || heading
             val clean =
                 line
                     .replaceFirst("^#{1,6}\\s+".toRegex(), "")
