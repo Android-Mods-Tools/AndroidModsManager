@@ -7,7 +7,9 @@ import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
-import android.widget.Toast
+import android.widget.ScrollView
+import androidx.core.widget.doAfterTextChanged
+import com.google.android.material.textview.MaterialTextView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -29,12 +31,16 @@ internal object GitHubTokenDialog {
             orientation = LinearLayout.VERTICAL
             val inset = Ui.dp(activity, 24)
             setPadding(inset, Ui.dp(activity, 12), inset, 0)
+            addView(MaterialTextView(activity).apply {
+                setText(R.string.github_token_note)
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                setPadding(0, 0, 0, Ui.dp(activity, 16))
+            }, LinearLayout.LayoutParams(-1, -2))
             addView(field, LinearLayout.LayoutParams(-1, -2))
         }
         val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.github_token_title)
-            .setMessage(R.string.github_token_note)
-            .setView(content)
+            .setView(ScrollView(activity).apply { addView(content) })
             .setPositiveButton(R.string.github_token_save, null)
             .setNegativeButton(android.R.string.cancel, null)
         if (state.hasGitHubToken()) builder.setNeutralButton(R.string.github_token_remove, null)
@@ -42,6 +48,7 @@ internal object GitHubTokenDialog {
         dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         dialog.show()
 
+        input.doAfterTextChanged { field.error = null }
         val save = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
         val remove = dialog.getButton(DialogInterface.BUTTON_NEUTRAL)
         fun persist(token: String?) {
@@ -56,7 +63,7 @@ internal object GitHubTokenDialog {
                     save.isEnabled = true
                     remove?.isEnabled = true
                     input.isEnabled = true
-                    Toast.makeText(activity, R.string.github_token_save_error, Toast.LENGTH_SHORT).show()
+                    field.error = activity.getString(R.string.github_token_save_error)
                 }
             }
         }
