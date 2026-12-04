@@ -7,8 +7,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NetworkCleanupTest {
-    private class Connection(url: URL, val status: Int, val failure: Boolean = false) :
-        HttpURLConnection(url) {
+    private class Connection(
+        url: URL,
+        val status: Int,
+        val failure: Boolean = false,
+        val headers: Map<String, String> = emptyMap(),
+    ) : HttpURLConnection(url) {
         var closed = false
 
         override fun disconnect() {
@@ -24,7 +28,7 @@ class NetworkCleanupTest {
             return status
         }
 
-        override fun getHeaderField(name: String?): String? = null
+        override fun getHeaderField(name: String?): String? = headers[name]
     }
 
     @Test
@@ -45,6 +49,7 @@ class NetworkCleanupTest {
             fail("Rate limit required")
         } catch (error: Network.Failure) {
             assertEquals(429, error.status)
+            assertTrue(error.retryAt > System.currentTimeMillis())
         }
         assertTrue(c.closed)
     }
@@ -67,5 +72,26 @@ class NetworkCleanupTest {
         assertEquals(15000, c.connectTimeout)
         assertEquals(20000, c.readTimeout)
         c.disconnect()
+    }
+    @Test
+    fun credentialsDoNotFollowCrossHostRedirects() {
+        val api = URL("https://api.github.com/start")
+        val assets = URL("https://release-assets.githubusercontent.com/file")
+        val next = URL("https://api.github.com/next")
+        val start = Connection(api, 302, headers = mapOf("Location" to assets.toString()))
+        val crossHost = Connection(assets, 302, headers = mapOf("Location" to next.toString()))
+        val done = Connection(next, 200)
+        val hops = mapOf(api.toString() to start, assets.toString() to crossHost, next.toString() to done)
+
+        assertSame(done, Network.openWithFactory(api.toString(), "application/json", "etag", "test-token") {
+            hops.getValue(it.toString())
+        })
+        assertEquals("Bearer test-token", start.getRequestProperty("Authorization"))
+        assertEquals("etag", start.getRequestProperty("If-None-Match"))
+        assertNull(crossHost.getRequestProperty("Authorization"))
+        assertNull(crossHost.getRequestProperty("If-None-Match"))
+        assertNull(done.getRequestProperty("Authorization"))
+        assertTrue(start.closed)
+        assertTrue(crossHost.closed)
     }
 }

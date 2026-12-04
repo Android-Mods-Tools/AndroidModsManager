@@ -102,4 +102,15 @@
     <string name="migration_instructions">インストール前にVectorで旧モジュールを無効にしてください。新版を確認してから旧版を削除できます。設定やスコープは再設定が必要な場合があります。</string>
     <string name="migration_needed">新版へ移行</string>
     <string name="migration_remove_previous">旧版が残っています</string>
+    <string name="github_token_title">GitHubトークン</string>
+    <string name="github_token_anonymous">トークン未設定</string>
+    <string name="github_token_saved">トークン設定済み</string>
+    <string name="github_token_rejected">GitHubがトークンを拒否しました。設定で再入力または削除してください。</string>
+    <string name="github_token_unavailable">トークンを読み込めません。設定で再入力してください。</string>
+    <string name="github_token_note">任意の設定です。公開リポジトリを読み取れる個人アクセストークンを使うと、更新確認の上限を増やせます。</string>
+    <string name="github_token_hint">個人アクセストークン</string>
+    <string name="github_token_save">保存</string>
+    <string name="github_token_remove">トークンを削除</string>
+    <string name="github_token_invalid">空白を含まないトークンを入力してください。</string>
+    <string name="github_token_save_error">トークンの設定を保存できませんでした。</string>
 </resources>

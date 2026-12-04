@@ -102,4 +102,15 @@
     <string name="migration_instructions">Before installing, disable the previous module in Vector. Check the new app before removing the old one. Settings and scopes may need to be set up again.</string>
     <string name="migration_needed">Move to the new app</string>
     <string name="migration_remove_previous">Previous app still installed</string>
+    <string name="github_token_title">GitHub token</string>
+    <string name="github_token_anonymous">No token set</string>
+    <string name="github_token_saved">Token saved</string>
+    <string name="github_token_rejected">GitHub rejected the token. Replace or remove it in Settings.</string>
+    <string name="github_token_unavailable">The token could not be read. Enter it again in Settings.</string>
+    <string name="github_token_note">Optional. A personal access token with read access to public repositories can increase the update check limit.</string>
+    <string name="github_token_hint">Personal access token</string>
+    <string name="github_token_save">Save</string>
+    <string name="github_token_remove">Remove token</string>
+    <string name="github_token_invalid">Enter a token without spaces.</string>
+    <string name="github_token_save_error">The token setting could not be saved.</string>
 </resources>

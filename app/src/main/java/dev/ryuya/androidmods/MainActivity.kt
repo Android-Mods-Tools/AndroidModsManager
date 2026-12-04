@@ -42,6 +42,7 @@ class MainActivity : InstallerActivity() {
     private var updateList: LinearLayout? = null
     private var summary: MaterialTextView? = null
     private var lastCheck: MaterialTextView? = null
+    private var githubTokenStatus: MaterialTextView? = null
     private var activityMessage: MaterialTextView? = null
     private var empty: MaterialTextView? = null
     private var progress: LinearProgressIndicator? = null
@@ -230,6 +231,13 @@ class MainActivity : InstallerActivity() {
         heading(sources, R.string.network_title)
         note(sources, getString(R.string.network_note), 4)
         note(sources, getString(R.string.permissions_note), 8)
+        val token = Ui.button(this, R.string.github_token_title, false)!!
+        token.setOnClickListener { GitHubTokenDialog.show(this, state!!) }
+        sources.addView(token, spaced(12))
+        githubTokenStatus = style(
+            Ui.text(this, "", false), MR.style.TextAppearance_Material3_BodyMedium, true,
+        )
+        sources.addView(githubTokenStatus, spaced(4))
         val about = Ui.card(this, page!!, false)
         heading(about, R.string.about)
         note(about, getString(R.string.version_label, BuildConfig.VERSION_NAME), 4)
@@ -298,6 +306,8 @@ class MainActivity : InstallerActivity() {
 
     override fun refreshView() {
         if (!built) return
+        val tokenStatus = state!!.gitHubTokenStatus()
+        githubTokenStatus?.setText(tokenStatus)
         var installed: Int = 0
         var updates: Int = 0
         var ready: Int = 0
@@ -339,6 +349,8 @@ class MainActivity : InstallerActivity() {
                     DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(state!!.retryAt)),
                 )
         else if (!state!!.downloadError.isEmpty()) message = Ui.error(this, state!!.downloadError)
+        else if (tokenStatus == R.string.github_token_rejected || tokenStatus == R.string.github_token_unavailable)
+            message = getString(tokenStatus)
         else if (!state!!.errors.isEmpty()) message = getString(R.string.cached)
         activityMessage!!.setText(message)
         activityMessage!!.setVisibility(if (message.isEmpty()) View.GONE else View.VISIBLE)

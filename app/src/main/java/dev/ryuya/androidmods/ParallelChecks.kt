@@ -44,7 +44,7 @@ object ParallelChecks {
                 running--
                 completed++
                 successful = successful and result!!.successful
-                throttled = throttled or (result!!.retryAt > 0)
+                throttled = throttled || result!!.stop
                 onCompleted.accept(result) // Coordinator thread owns progress and throttle state.
             }
             return ParallelChecks.Summary(successful && completed == items.size, completed)
@@ -54,7 +54,7 @@ object ParallelChecks {
     }
 
     @JvmRecord
-    data class Result(val successful: Boolean, val retryAt: Long) {
+    data class Result(val successful: Boolean, val retryAt: Long, val stop: Boolean = retryAt > 0) {
         override fun toString(): String = "Result[successful=$successful, retryAt=$retryAt]"
     }
 

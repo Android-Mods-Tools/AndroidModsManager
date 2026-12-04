@@ -65,14 +65,19 @@ object Catalog {
     @JvmStatic
     @Throws(Exception::class)
     fun refresh(c: Context): MutableList<AppEntry?>? {
-        val response =
-            Network.text(
-                "https://raw.githubusercontent.com/Android-Mods-Tools/AndroidModsManager/main/catalog/apps.json",
-                null,
-                512000,
-            )
-        val result = mergeMigrations(Catalog.read(response!!.text), bundled(c))
-        Io.write(File(c.getFilesDir(), "catalog.json"), response!!.text!!)
+        val cache = File(c.filesDir, "catalog.json")
+        val prefs = c.getSharedPreferences("manager", Context.MODE_PRIVATE)
+        val response = Network.text(
+            "https://raw.githubusercontent.com/Android-Mods-Tools/AndroidModsManager/main/catalog/apps.json",
+            if (cache.isFile()) prefs.getString("catalog_etag", null) else null,
+            512000,
+        )!!
+        val raw = if (response.unchanged) Io.read(cache) else response.text
+        val result = mergeMigrations(Catalog.read(raw), bundled(c))
+        if (!response.unchanged) {
+            Io.write(cache, raw!!)
+            prefs.edit().putString("catalog_etag", response.etag).apply()
+        }
         return result
     }
 }
