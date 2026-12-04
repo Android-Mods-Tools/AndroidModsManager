@@ -242,6 +242,8 @@ abstract class InstallerActivity : AppCompatActivity() {
             }
         }
         dialog.show()
+        dialog.findViewById<android.widget.TextView>(android.R.id.message)
+            ?.setLineSpacing(4 * resources.displayMetrics.density, 1f)
     }
 
     private fun requestShutterAccess(repo: String, install: Boolean) {
@@ -347,6 +349,11 @@ abstract class InstallerActivity : AppCompatActivity() {
             .setMessage(body)
             .setPositiveButton(R.string.close, null)
             .show()
+            .findViewById<android.widget.TextView>(android.R.id.message)
+            ?.apply {
+                setLineSpacing(4 * resources.displayMetrics.density, 1f)
+                setTextIsSelectable(true)
+            }
     }
 
     override fun onSaveInstanceState(out: Bundle) {
