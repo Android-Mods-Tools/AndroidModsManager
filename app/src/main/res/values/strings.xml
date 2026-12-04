@@ -17,7 +17,7 @@
     <string name="check_updates">Check updates</string>
     <string name="checking">Checking releases · %1$d / %2$d</string>
     <string name="overview">%1$d installed · %2$d updates</string>
-    <string name="last_check">Checked %1$s</string>
+    <string name="last_check">Last checked %1$s</string>
     <string name="not_checked">Not checked yet</string>
     <string name="search_apps">Search apps</string>
     <string name="all_apps">All</string>
@@ -39,14 +39,14 @@
     <string name="download">Download</string>
     <string name="update">Update</string>
     <string name="download_all">Download all updates</string>
-    <string name="install_all">Install prepared updates in order</string>
-    <string name="batch_note">Confirm each installation. Canceling pauses the remaining installations.</string>
+    <string name="install_all">Install ready updates in order</string>
+    <string name="batch_note">Each installation asks for confirmation. Canceling one pauses the rest.</string>
     <string name="install">Install</string>
     <string name="ready">Ready to install</string>
-    <string name="verified">Package, certificate and SHA-256 checked</string>
+    <string name="verified">Package, certificate, and SHA-256 verified</string>
     <string name="open_app">Open app</string>
     <string name="app_info">App info</string>
-    <string name="release_page">GitHub release</string>
+    <string name="release_page">Open GitHub release</string>
     <string name="source">Repository</string>
     <string name="whats_new">Release notes</string>
     <string name="no_notes">No release notes provided.</string>

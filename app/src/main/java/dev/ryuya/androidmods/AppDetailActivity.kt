@@ -14,6 +14,9 @@ import android.widget.LinearLayout
 import android.widget.LinearLayout.LayoutParams
 import android.widget.Toast
 import androidx.core.widget.NestedScrollView
+import com.google.android.material.R as MR
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.textview.MaterialTextView
 import java.util.List
 import kotlin.math.max
@@ -35,12 +38,32 @@ class AppDetailActivity : InstallerActivity() {
         }
         val root = Ui.root(this, app!!.title, true)
         scroll = NestedScrollView(this)
+        scroll!!.setClipToPadding(false)
         body = Ui.vertical(this)
-        body!!.setPadding(Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 20), Ui.dp(this, 24))
+        body!!.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 32))
         scroll!!.addView(body!!)
         root.addView(scroll, LayoutParams(-1, 0, 1f))
         savedScroll = if (saved == null) 0 else saved.getInt("scroll")
         refreshView()
+    }
+
+    /* Presentation helpers shared in shape with the main screen. */
+    private fun styled(text: CharSequence?, appearance: Int, muted: Boolean): MaterialTextView {
+        val view = Ui.text(this, text, false)
+        view.setTextAppearance(appearance)
+        if (muted) view.setTextColor(MaterialColors.getColor(view, MR.attr.colorOnSurfaceVariant))
+        return view
+    }
+
+    private fun spaced(top: Int): LayoutParams {
+        val params = LayoutParams(-1, -2)
+        params.topMargin = Ui.dp(this, top)
+        return params
+    }
+
+    private fun action(parent: LinearLayout, button: MaterialButton, top: Int) {
+        button.setMinHeight(Ui.dp(this, 48))
+        parent.addView(button, spaced(top))
     }
 
     override fun refreshView() {
@@ -67,15 +90,41 @@ class AppDetailActivity : InstallerActivity() {
         savedScroll = 0
         body!!.removeAllViews()
         val intro = Ui.card(this, body!!, true)
-        intro.addView(Ui.text(this, app!!.title, true))
-        intro.addView(Ui.text(this, app!!.description, false))
-        intro.addView(Ui.text(this, AppStatus.label(this, state!!, app!!), true))
+        val heading = styled(app!!.title, MR.style.TextAppearance_Material3_HeadlineSmall, false)
+        heading.setAccessibilityHeading(true)
+        intro.addView(heading, LayoutParams(-1, -2))
+        intro.addView(
+            styled(app!!.description, MR.style.TextAppearance_Material3_BodyMedium, true),
+            spaced(4),
+        )
+        intro.addView(
+            styled(
+                AppStatus.label(this, state!!, app!!),
+                MR.style.TextAppearance_Material3_TitleSmall,
+                false,
+            ),
+            spaced(16),
+        )
         val installed = InstalledApp.read(this, app!!)
         val release = state!!.release(app!!)
         val ready = ReadyStore.read(this, app!!)
         if (previous != null) {
-            intro.addView(Ui.text(this, getString(R.string.migration_previous_version, previous.name), false))
-            intro.addView(Ui.text(this, getString(R.string.migration_instructions), false))
+            intro.addView(
+                styled(
+                    getString(R.string.migration_previous_version, previous.name),
+                    MR.style.TextAppearance_Material3_BodyMedium,
+                    false,
+                ),
+                spaced(8),
+            )
+            intro.addView(
+                styled(
+                    getString(R.string.migration_instructions),
+                    MR.style.TextAppearance_Material3_BodySmall,
+                    true,
+                ),
+                spaced(4),
+            )
             if (installed != null) {
                 val uninstall = Ui.button(this, R.string.migration_uninstall_previous, false)!!
                 uninstall.setOnClickListener {
@@ -88,32 +137,46 @@ class AppDetailActivity : InstallerActivity() {
                         )
                     }
                 }
-                intro.addView(uninstall, LayoutParams(-1, -2))
+                action(intro, uninstall, 8)
             }
         }
         if (installed != null)
             intro.addView(
-                Ui.text(this, getString(R.string.installed_version, installed.name), false)
+                styled(
+                    getString(R.string.installed_version, installed.name),
+                    MR.style.TextAppearance_Material3_BodyMedium,
+                    false,
+                ),
+                spaced(8),
             )
         if (release != null) {
             intro.addView(
-                Ui.text(this, getString(R.string.release_version, release.versionName), false)
+                styled(
+                    getString(R.string.release_version, release.versionName),
+                    MR.style.TextAppearance_Material3_BodyMedium,
+                    false,
+                ),
+                spaced(if (installed != null) 2 else 8),
             )
             intro.addView(
-                Ui.text(
-                    this,
+                styled(
                     getString(
                         if (release.preview) R.string.preview_badge else R.string.stable_badge
                     ),
-                    false,
-                )
+                    MR.style.TextAppearance_Material3_LabelMedium,
+                    true,
+                ),
+                spaced(2),
             )
         }
         if (ready != null) {
-            intro.addView(Ui.text(this, getString(R.string.verified), false))
+            intro.addView(
+                styled(getString(R.string.verified), MR.style.TextAppearance_Material3_BodySmall, true),
+                spaced(8),
+            )
             val install = Ui.button(this, R.string.install, true)
             install!!.setOnClickListener(OnClickListener { v: View? -> install(app!!.repo!!) })
-            intro.addView(install, LayoutParams(-1, -2))
+            action(intro, install, 16)
         } else if (release != null && (installed == null || state!!.update(app!!))) {
             val download =
                 Ui.button(this, if (installed == null) R.string.download else R.string.update, true)
@@ -121,19 +184,29 @@ class AppDetailActivity : InstallerActivity() {
             download!!.setOnClickListener(
                 OnClickListener { v: View? -> download(List.of(app!!.repo), true) }
             )
-            intro.addView(download, LayoutParams(-1, -2))
+            action(intro, download, 16)
         }
         if (state!!.downloading && state!!.downloadRepo == app!!.repo) {
             downloadProgress =
-                Ui.text(
-                    this,
+                styled(
                     getString(R.string.download_progress, app!!.title, state!!.downloadPercent),
+                    MR.style.TextAppearance_Material3_BodySmall,
+                    true,
+                )
+            downloadProgress!!.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)
+            intro.addView(downloadProgress, spaced(8))
+        }
+        if (!state!!.downloadError.isEmpty()) {
+            val error =
+                styled(
+                    Ui.error(this, state!!.downloadError),
+                    MR.style.TextAppearance_Material3_BodyMedium,
                     false,
                 )
-            intro.addView(downloadProgress)
+            error.setTextColor(MaterialColors.getColor(error, androidx.appcompat.R.attr.colorError))
+            error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)
+            intro.addView(error, spaced(8))
         }
-        if (!state!!.downloadError.isEmpty())
-            intro.addView(Ui.text(this, Ui.error(this, state!!.downloadError), false))
         if (installed != null) {
             val open = Ui.button(this, R.string.open_app, false)
             open!!.setOnClickListener(
@@ -143,24 +216,30 @@ class AppDetailActivity : InstallerActivity() {
                     else Toast.makeText(this, R.string.app_missing, Toast.LENGTH_SHORT).show()
                 }
             )
-            intro.addView(open, LayoutParams(-1, -2))
+            action(intro, open, 8)
         }
         if (shutterNeedsPermission) {
             val grant = Ui.button(this, R.string.shutter_grant_button, false)!!
             grant.setOnClickListener { showShutterSetup(app!!, install = false) }
-            intro.addView(grant, LayoutParams(-1, -2))
+            action(intro, grant, 8)
         }
         val notes = Ui.card(this, body!!, false)
-        notes.addView(Ui.text(this, getString(R.string.whats_new), true))
+        val notesHeading =
+            styled(getString(R.string.whats_new), MR.style.TextAppearance_Material3_TitleMedium, false)
+        notesHeading.setAccessibilityHeading(true)
+        notes.addView(notesHeading, LayoutParams(-1, -2))
         val text =
-            Ui.text(
-                this,
+            styled(
                 renderNotes(if (release == null) getString(R.string.no_notes) else release.notes),
+                MR.style.TextAppearance_Material3_BodyMedium,
                 false,
             )
         text.setTextIsSelectable(true)
-        notes.addView(text)
-        notes.addView(Ui.text(this, getString(R.string.reload_note), false))
+        notes.addView(text, spaced(8))
+        notes.addView(
+            styled(getString(R.string.reload_note), MR.style.TextAppearance_Material3_BodySmall, true),
+            spaced(8),
+        )
         val github = Ui.button(this, R.string.release_page, false)
         github!!.setOnClickListener(
             OnClickListener { v: View? ->
@@ -171,7 +250,7 @@ class AppDetailActivity : InstallerActivity() {
                 )
             }
         )
-        notes.addView(github, LayoutParams(-1, -2))
+        action(notes, github, 12)
         if (installed != null) {
             val info = Ui.button(this, R.string.app_info, false)
             info!!.setOnClickListener(
@@ -184,7 +263,7 @@ class AppDetailActivity : InstallerActivity() {
                     )
                 }
             )
-            body!!.addView(info, LayoutParams(-1, -2))
+            action(body!!, info, 8)
         }
         scroll!!.post(Runnable { scroll!!.scrollTo(0, y) })
     }

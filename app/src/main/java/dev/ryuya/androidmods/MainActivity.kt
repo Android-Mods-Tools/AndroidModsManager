@@ -18,10 +18,12 @@ import android.widget.CompoundButton.OnCheckedChangeListener
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.LinearLayout.LayoutParams
+import com.google.android.material.R as MR
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -79,22 +81,38 @@ class MainActivity : InstallerActivity() {
         if (state!!.preferences.getBoolean("auto_check", true)) state!!.refresh(false)
     }
 
+    /* Presentation helpers: Material 3 type roles, muted secondary text and vertical rhythm. */
+    private fun style(view: MaterialTextView, appearance: Int, muted: Boolean): MaterialTextView {
+        view.setTextAppearance(appearance)
+        if (muted) view.setTextColor(MaterialColors.getColor(view, MR.attr.colorOnSurfaceVariant))
+        return view
+    }
+
+    private fun spaced(top: Int, height: Int = -2): LayoutParams {
+        val params = LayoutParams(-1, height)
+        params.topMargin = Ui.dp(this, top)
+        return params
+    }
+
     private fun buildApps(page: LinearLayout) {
         val top = Ui.card(this, page, true)
-        summary = Ui.text(this, "", true)
-        top.addView(summary)
-        lastCheck = Ui.text(this, "", false)
-        top.addView(lastCheck)
+        summary = style(Ui.text(this, "", true), MR.style.TextAppearance_Material3_TitleMedium, false)
+        top.addView(summary, LayoutParams(-1, -2))
+        lastCheck = style(Ui.text(this, "", false), MR.style.TextAppearance_Material3_BodySmall, true)
+        top.addView(lastCheck, spaced(2))
         check = Ui.button(this, R.string.check_updates, true)
         check!!.setOnClickListener(
             android.view.View.OnClickListener { v: View? -> state!!.refresh(true) },
         )
-        top.addView(check, LayoutParams(-1, -2))
+        check!!.setMinHeight(Ui.dp(this, 48))
+        top.addView(check, spaced(16))
         progress = LinearProgressIndicator(this)
         progress!!.setIndeterminate(true)
-        top.addView(progress, LayoutParams(-1, Ui.dp(this, 4)))
-        activityMessage = Ui.text(this, "", false)
-        top.addView(activityMessage)
+        top.addView(progress, spaced(12, Ui.dp(this, 4)))
+        activityMessage =
+            style(Ui.text(this, "", false), MR.style.TextAppearance_Material3_BodySmall, true)
+        activityMessage!!.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)
+        top.addView(activityMessage, spaced(8))
         val field = TextInputLayout(this)
         field.setHint(R.string.search_apps)
         field.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE)
@@ -102,7 +120,7 @@ class MainActivity : InstallerActivity() {
         input.setSingleLine(true)
         input.setText(search)
         field.addView(input, LayoutParams(-1, -2))
-        page.addView(field, LayoutParams(-1, -2))
+        page.addView(field, spaced(16))
         input.addTextChangedListener(
             object : TextWatcher {
                 override fun beforeTextChanged(
@@ -123,6 +141,7 @@ class MainActivity : InstallerActivity() {
         val chips = ChipGroup(this)
         chips.setSingleSelection(true)
         chips.setSelectionRequired(true)
+        chips.setChipSpacingHorizontal(Ui.dp(this, 8))
         val names =
             intArrayOf(R.string.all_apps, R.string.installed_filter, R.string.available_filter)
         for (i in names.indices) {
@@ -143,17 +162,38 @@ class MainActivity : InstallerActivity() {
                 },
             )
         }
-        page.addView(chips, LayoutParams(-1, -2))
+        page.addView(chips, spaced(8))
         appList = Ui.vertical(this)
-        page.addView(appList, LayoutParams(-1, -2))
-        empty = Ui.text(this, getString(R.string.no_results), false)
-        page.addView(empty)
+        page.addView(appList, spaced(4))
+        empty =
+            style(
+                Ui.text(this, getString(R.string.no_results), false),
+                MR.style.TextAppearance_Material3_BodyMedium,
+                true,
+            )
+        empty!!.setGravity(Gravity.CENTER_HORIZONTAL)
+        empty!!.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 24))
+        page.addView(empty, LayoutParams(-1, -2))
     }
 
     private fun buildUpdates(page: LinearLayout) {
         val intro = Ui.card(this, page, true)
-        intro.addView(Ui.text(this, getString(R.string.updates_tab), true))
-        intro.addView(Ui.text(this, getString(R.string.batch_note), false))
+        intro.addView(
+            style(
+                Ui.text(this, getString(R.string.updates_tab), true),
+                MR.style.TextAppearance_Material3_TitleMedium,
+                false,
+            ),
+            LayoutParams(-1, -2),
+        )
+        intro.addView(
+            style(
+                Ui.text(this, getString(R.string.batch_note), false),
+                MR.style.TextAppearance_Material3_BodyMedium,
+                true,
+            ),
+            spaced(4),
+        )
         batch = Ui.button(this, R.string.download_all, true)
         batch!!.setOnClickListener(
             android.view.View.OnClickListener { v: View? ->
@@ -165,7 +205,8 @@ class MainActivity : InstallerActivity() {
                 download(repos, false)
             },
         )
-        intro.addView(batch, LayoutParams(-1, -2))
+        batch!!.setMinHeight(Ui.dp(this, 48))
+        intro.addView(batch, spaced(16))
         installAll = Ui.button(this, R.string.install_all, false)
         installAll!!.setOnClickListener(
             android.view.View.OnClickListener { v: View? ->
@@ -175,9 +216,10 @@ class MainActivity : InstallerActivity() {
                 installPrepared(repos)
             },
         )
-        intro.addView(installAll, LayoutParams(-1, -2))
+        installAll!!.setMinHeight(Ui.dp(this, 48))
+        intro.addView(installAll, spaced(8))
         updateList = Ui.vertical(this)
-        page.addView(updateList, LayoutParams(-1, -2))
+        page.addView(updateList, spaced(4))
     }
 
     private fun buildSettings(page: LinearLayout?) {
@@ -185,29 +227,47 @@ class MainActivity : InstallerActivity() {
         toggle(channels, R.string.previews, R.string.previews_note, "previews", true)
         toggle(channels, R.string.auto_check, R.string.auto_check_note, "auto_check", true)
         val sources = Ui.card(this, page!!, false)
-        sources.addView(Ui.text(this, getString(R.string.network_title), true))
-        sources.addView(Ui.text(this, getString(R.string.network_note), false))
-        sources.addView(Ui.text(this, getString(R.string.permissions_note), false))
+        heading(sources, R.string.network_title)
+        note(sources, getString(R.string.network_note), 4)
+        note(sources, getString(R.string.permissions_note), 8)
         val about = Ui.card(this, page!!, false)
-        about.addView(Ui.text(this, getString(R.string.about), true))
-        about.addView(
-            Ui.text(this, getString(R.string.version_label, BuildConfig.VERSION_NAME), false),
-        )
-        about.addView(Ui.text(this, getString(R.string.privacy), false))
+        heading(about, R.string.about)
+        note(about, getString(R.string.version_label, BuildConfig.VERSION_NAME), 4)
+        note(about, getString(R.string.privacy), 8)
         val licenses = Ui.button(this, R.string.legal_title, false)
         licenses!!.setOnClickListener(
             android.view.View.OnClickListener { v: View? ->
                 startActivity(Intent(this, LicensesActivity::class.java))
             },
         )
-        about.addView(licenses, LayoutParams(-1, -2))
+        licenses.setMinHeight(Ui.dp(this, 48))
+        about.addView(licenses, spaced(16))
         val github = Ui.button(this, R.string.source, false)
         github!!.setOnClickListener(
             android.view.View.OnClickListener { v: View? ->
                 Ui.browse(this, "https://github.com/Android-Mods-Tools/AndroidModsManager")
             },
         )
-        about.addView(github, LayoutParams(-1, -2))
+        github.setMinHeight(Ui.dp(this, 48))
+        about.addView(github, spaced(8))
+    }
+
+    private fun heading(parent: LinearLayout, title: Int) {
+        parent.addView(
+            style(
+                Ui.text(this, getString(title), true),
+                MR.style.TextAppearance_Material3_TitleMedium,
+                false,
+            ),
+            LayoutParams(-1, -2),
+        )
+    }
+
+    private fun note(parent: LinearLayout, text: String, top: Int) {
+        parent.addView(
+            style(Ui.text(this, text, false), MR.style.TextAppearance_Material3_BodyMedium, true),
+            spaced(top),
+        )
     }
 
     private fun toggle(
@@ -219,10 +279,15 @@ class MainActivity : InstallerActivity() {
     ) {
         val toggle = MaterialSwitch(this)
         toggle.setText(title)
+        toggle.setTextAppearance(MR.style.TextAppearance_Material3_BodyLarge)
         toggle.setMinHeight(Ui.dp(this, 56))
         toggle.setChecked(state!!.preferences.getBoolean(key, fallback))
         parent.addView(toggle, LayoutParams(-1, -2))
-        parent.addView(Ui.text(this, getString(note), false))
+        val caption =
+            style(Ui.text(this, getString(note), false), MR.style.TextAppearance_Material3_BodySmall, true)
+        val params = LayoutParams(-1, -2)
+        params.bottomMargin = Ui.dp(this, 8)
+        parent.addView(caption, params)
         toggle.setOnCheckedChangeListener(
             OnCheckedChangeListener { b: CompoundButton?, on: Boolean ->
                 state!!.preferences.edit().putBoolean(key, on).apply()
@@ -320,14 +385,24 @@ class MainActivity : InstallerActivity() {
             }
         }
         empty!!.setVisibility(if (shown == 0) View.VISIBLE else View.GONE)
-        if (updating == 0)
-            updateList!!.addView(Ui.text(this, getString(R.string.no_updates), false))
+        if (updating == 0) {
+            val none =
+                style(
+                    Ui.text(this, getString(R.string.no_updates), false),
+                    MR.style.TextAppearance_Material3_BodyMedium,
+                    true,
+                )
+            none.setGravity(Gravity.CENTER_HORIZONTAL)
+            none.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 24))
+            updateList!!.addView(none, LayoutParams(-1, -2))
+        }
     }
 
     private fun row(parent: LinearLayout?, app: AppEntry) {
         val body = Ui.card(this, parent!!, false)
         val header = LinearLayout(this)
         header.setGravity(Gravity.CENTER_VERTICAL)
+        header.setMinimumHeight(Ui.dp(this, 48))
         val icon = ImageView(this)
         var picture = icons.get(app.repo)
         if (picture == null) {
@@ -339,28 +414,33 @@ class MainActivity : InstallerActivity() {
             icons.put(app.repo, picture)
         }
         icon.setImageDrawable(picture)
-        header.addView(icon, LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)))
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)
+        header.addView(icon, LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)))
         val title = Ui.vertical(this)
         title.setPadding(Ui.dp(this, 16), 0, 0, 0)
         header.addView(title, LayoutParams(0, -2, 1f))
-        title.addView(Ui.text(this, app.title, true))
+        title.addView(
+            style(Ui.text(this, app.title, true), MR.style.TextAppearance_Material3_TitleMedium, false),
+            LayoutParams(-1, -2),
+        )
         val installed = InstalledApp.read(this, app)
         val previous = PackageMigration.previous(this, app)
+        val subtitle =
+            when {
+                installed != null -> getString(R.string.installed_version, installed.name)
+                previous != null -> getString(R.string.migration_previous_version, previous.name)
+                else -> getString(R.string.not_installed)
+            }
         title.addView(
-            Ui.text(
-                this,
-                when {
-                    installed != null -> getString(R.string.installed_version, installed.name)
-                    previous != null -> getString(R.string.migration_previous_version, previous.name)
-                    else -> getString(R.string.not_installed)
-                },
-                false,
-            ),
+            style(Ui.text(this, subtitle, false), MR.style.TextAppearance_Material3_BodyMedium, true),
+            spaced(2),
         )
         body.addView(header, LayoutParams(-1, -2))
-        val caption = Ui.text(this, AppStatus.label(this, state!!, app), false)
-        caption.setPadding(0, Ui.dp(this, 12), 0, 0)
-        body.addView(caption)
+        val status = AppStatus.label(this, state!!, app)
+        val caption =
+            style(Ui.text(this, status, false), MR.style.TextAppearance_Material3_LabelLarge, false)
+        caption.setPadding(Ui.dp(this, 56), Ui.dp(this, 8), 0, 0)
+        body.addView(caption, LayoutParams(-1, -2))
         val card: View? = body.getParent() as View?
         card!!.setOnClickListener(
             android.view.View.OnClickListener { v: View? ->
@@ -370,6 +450,7 @@ class MainActivity : InstallerActivity() {
             },
         )
         card!!.setFocusable(true)
+        card.setContentDescription(app.title + ", " + subtitle + ", " + status)
     }
 
     private fun language() {
