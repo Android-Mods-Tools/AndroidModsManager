@@ -13,6 +13,7 @@
     <string name="app_name">Android Mods Manager</string>
     <string name="apps_tab">Apps</string>
     <string name="updates_tab">Updates</string>
+    <string name="updates_tab_count">Updates (%1$d)</string>
     <string name="settings_tab">Settings</string>
     <string name="check_updates">Check updates</string>
     <string name="checking">Checking releases · %1$d / %2$d</string>

@@ -16,7 +16,6 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.CompoundButton
 import android.widget.CompoundButton.OnCheckedChangeListener
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.LinearLayout.LayoutParams
 import androidx.appcompat.view.ContextThemeWrapper
@@ -103,23 +102,28 @@ class MainActivity : InstallerActivity() {
     }
 
     private fun buildApps(page: LinearLayout) {
-        // Compact status header instead of a hero card. The counts get the full width (they are
-        // the page's focal line); the timestamp and the check action share the line below, so
-        // large or Japanese text wraps the timestamp rather than squeezing the counts.
+        // Keep the timestamp readable when large text leaves little room beside the action.
         summary = style(Ui.text(this, "", true), MR.style.TextAppearance_Material3_TitleLarge, false)
         summary!!.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0)
         page.addView(summary, LayoutParams(-1, -2))
-        val header = LinearLayout(this)
-        header.setGravity(Gravity.CENTER_VERTICAL)
+        val window = resources.configuration
+        val stackHeader = window.screenWidthDp < 600 && window.fontScale >= 1.5f
+        val header = LinearLayout(this).apply {
+            orientation = if (stackHeader) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity = if (stackHeader) Gravity.START else Gravity.CENTER_VERTICAL
+        }
         lastCheck = style(Ui.text(this, "", false), MR.style.TextAppearance_Material3_BodyMedium, true)
         lastCheck!!.setPadding(Ui.dp(this, 4), 0, 0, 0)
-        header.addView(lastCheck, LayoutParams(0, -2, 1f))
+        val timestampParams =
+            if (stackHeader) LayoutParams(-1, -2) else LayoutParams(0, -2, 1f)
+        header.addView(lastCheck, timestampParams)
         check = Ui.tonal(this, R.string.check_updates)
         check!!.setOnClickListener(
             android.view.View.OnClickListener { v: View? -> state!!.refresh(true) },
         )
         val checkParams = LayoutParams(-2, -2)
-        checkParams.marginStart = Ui.dp(this, 12)
+        if (stackHeader) checkParams.topMargin = Ui.dp(this, 8)
+        else checkParams.marginStart = Ui.dp(this, 12)
         header.addView(check, checkParams)
         page.addView(header, spaced(2))
         progress = LinearProgressIndicator(this)
@@ -167,12 +171,11 @@ class MainActivity : InstallerActivity() {
                 override fun afterTextChanged(s: Editable?) {}
             },
         )
-        // One line of filters that scrolls sideways instead of wrapping onto a second row.
         val chips = ChipGroup(this)
-        chips.setSingleLine(true)
         chips.setSingleSelection(true)
         chips.setSelectionRequired(true)
         chips.setChipSpacingHorizontal(Ui.dp(this, 8))
+        chips.setChipSpacingVertical(Ui.dp(this, 4))
         val chipContext = ContextThemeWrapper(this, R.style.ThemeOverlay_Mods_FilterChip)
         val names =
             intArrayOf(R.string.all_apps, R.string.installed_filter, R.string.available_filter)
@@ -193,10 +196,7 @@ class MainActivity : InstallerActivity() {
                 },
             )
         }
-        val chipScroll = HorizontalScrollView(this)
-        chipScroll.setHorizontalScrollBarEnabled(false)
-        chipScroll.addView(chips, android.widget.FrameLayout.LayoutParams(-2, -2))
-        page.addView(chipScroll, spaced(4))
+        page.addView(chips, spaced(4))
         appList = Ui.group(this, page, 8)
         empty = Ui.empty(this, getString(R.string.no_results))
         page.addView(empty, LayoutParams(-1, -2))
@@ -445,18 +445,11 @@ class MainActivity : InstallerActivity() {
         updatesEmpty!!.setVisibility(if (updating == 0) View.VISIBLE else View.GONE)
         (updateList!!.getParent() as View)
             .setVisibility(if (updating == 0) View.GONE else View.VISIBLE)
-        val updatesTab = tabs?.tabs?.getTabAt(1)
-        if (updatesTab != null) {
-            if (updating > 0) {
-                val badge = updatesTab.getOrCreateBadge()
-                badge.setBackgroundColor(Ui.color(this, androidx.appcompat.R.attr.colorPrimary))
-                badge.setBadgeTextColor(Ui.color(this, MR.attr.colorOnPrimary))
-                badge.setNumber(updating)
-                // Default anchoring overlaps the end of the label; nudge it clear of the text.
-                badge.setHorizontalOffset(-Ui.dp(this, 6))
-                badge.setVerticalOffset(Ui.dp(this, 4))
-                badge.setVisible(true)
-            } else updatesTab.removeBadge()
+        val updatesLabel =
+            if (updating > 0) getString(R.string.updates_tab_count, updating)
+            else getString(R.string.updates_tab)
+        tabs?.tabs?.getTabAt(1)?.let { tab ->
+            if (tab.text != updatesLabel) tab.text = updatesLabel
         }
     }
 

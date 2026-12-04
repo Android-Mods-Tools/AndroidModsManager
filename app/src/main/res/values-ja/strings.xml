@@ -13,6 +13,7 @@
     <string name="app_name">Android Mods Manager</string>
     <string name="apps_tab">アプリ</string>
     <string name="updates_tab">更新</string>
+    <string name="updates_tab_count">更新 (%1$d)</string>
     <string name="settings_tab">設定</string>
     <string name="check_updates">更新を確認</string>
     <string name="checking">更新情報を確認中 · %1$d / %2$d</string>
