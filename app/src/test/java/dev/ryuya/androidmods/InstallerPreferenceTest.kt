@@ -102,4 +102,73 @@ class InstallerPreferenceTest {
             ),
         )
     }
+
+    @Test
+    fun hidesUnavailableShizukuAndSuiUnlessCurrentlySelected() {
+        val none = InstallerDialog.visibleBuiltInModes(
+            binderAvailable = false,
+            usesSui = false,
+            currentMode = InstallerPreference.Mode.DEFAULT,
+        ).map { it.mode }
+        assertEquals(
+            listOf(
+                InstallerPreference.Mode.DEFAULT,
+                InstallerPreference.Mode.ROOT,
+                InstallerPreference.Mode.CHOOSER,
+            ),
+            none,
+        )
+
+        val shizukuOnly = InstallerDialog.visibleBuiltInModes(
+            binderAvailable = true,
+            usesSui = false,
+            currentMode = InstallerPreference.Mode.DEFAULT,
+        )
+        assertEquals(
+            listOf(
+                InstallerPreference.Mode.DEFAULT,
+                InstallerPreference.Mode.SHIZUKU,
+                InstallerPreference.Mode.ROOT,
+                InstallerPreference.Mode.CHOOSER,
+            ),
+            shizukuOnly.map { it.mode },
+        )
+        assertTrue(shizukuOnly.none { it.unavailable })
+
+        val suiOnly = InstallerDialog.visibleBuiltInModes(
+            binderAvailable = true,
+            usesSui = true,
+            currentMode = InstallerPreference.Mode.DEFAULT,
+        )
+        assertEquals(
+            listOf(
+                InstallerPreference.Mode.DEFAULT,
+                InstallerPreference.Mode.ROOT,
+                InstallerPreference.Mode.SUI,
+                InstallerPreference.Mode.CHOOSER,
+            ),
+            suiOnly.map { it.mode },
+        )
+        assertTrue(suiOnly.none { it.unavailable })
+
+        val selectedSuiUnavailable = InstallerDialog.visibleBuiltInModes(
+            binderAvailable = false,
+            usesSui = false,
+            currentMode = InstallerPreference.Mode.SUI,
+        )
+        assertTrue(
+            selectedSuiUnavailable.any {
+                it.mode == InstallerPreference.Mode.SUI && it.unavailable
+            },
+        )
+    }
+
+    @Test
+    fun parsesRootIdCommandOutputCorrectly() {
+        assertTrue(AppInstaller.parseRootIdOutput("uid=0(root) gid=0(root) groups=0(root)"))
+        assertTrue(AppInstaller.parseRootIdOutput("0\n"))
+        assertFalse(AppInstaller.parseRootIdOutput("uid=2000(shell) gid=2000(shell)"))
+        assertFalse(AppInstaller.parseRootIdOutput("uid=10250(u0_a250)"))
+        assertFalse(AppInstaller.parseRootIdOutput(""))
+    }
 }

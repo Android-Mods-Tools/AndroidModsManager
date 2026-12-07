@@ -13,7 +13,6 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 import rikka.shizuku.Shizuku
 import rikka.sui.Sui
 
@@ -24,7 +23,7 @@ internal object AppInstaller {
     const val MIME_APK = "application/vnd.android.package-archive"
     private const val MAX_OUTPUT = 16_384
     private const val INSTALL_TIMEOUT_SECONDS = 90L
-    private val suiInitialized = AtomicBoolean(false)
+    private const val ROOT_CHECK_TIMEOUT_SECONDS = 15L
 
     data class ExternalInstaller(
         val packageName: String,
@@ -35,9 +34,9 @@ internal object AppInstaller {
         fun component(): String = "$packageName/$className"
     }
 
-    /** Sui の初期化をプロセス内で 1 回だけ行う。 */
+    /** Sui が未検出の間のみ `Sui.init` を試行する（すでに検出済みの状態は上書きしない）。 */
     fun ensureSuiInitialized(context: Context) {
-        if (suiInitialized.compareAndSet(false, true)) {
+        if (!usesSui()) {
             runCatching { Sui.init(context.applicationContext.packageName) }
         }
     }
@@ -52,6 +51,34 @@ internal object AppInstaller {
         shizukuAvailable() &&
             runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }
                 .getOrDefault(false)
+
+    /** `su -c id` を実行して現在のアプリに root 権限が付与されているかを確認する。 */
+    fun checkRootAccess(): Boolean {
+        val process = runCatching { ProcessBuilder("su", "-c", "id").start() }.getOrNull() ?: return false
+        val io = Executors.newFixedThreadPool(3) { runnable ->
+            Thread(runnable, "RootAccessCheck").apply { isDaemon = true }
+        }
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(ROOT_CHECK_TIMEOUT_SECONDS)
+        fun remaining() = (deadline - System.nanoTime()).coerceAtLeast(0L)
+        return try {
+            val stdout = io.submit<ByteArray> { process.inputStream.use { it.readNBytes(2048) } }
+            val stderr = io.submit<ByteArray> { process.errorStream.use { it.readNBytes(2048) } }
+            val exit = io.submit<Int> { process.waitFor() }
+            val code = exit.get(remaining(), TimeUnit.NANOSECONDS)
+            val output = stdout.get(remaining(), TimeUnit.NANOSECONDS).toString(Charsets.UTF_8)
+            runCatching { stderr.get(remaining(), TimeUnit.NANOSECONDS) }
+            code == 0 && parseRootIdOutput(output)
+        } catch (_: Throwable) {
+            false
+        } finally {
+            runCatching { process.destroyForcibly() }
+            io.shutdownNow()
+        }
+    }
+
+    /** `id` コマンド出力に `uid=0` が含まれるか判定する。 */
+    internal fun parseRootIdOutput(output: String): Boolean =
+        output.contains("uid=0(") || output.trim() == "0" || Regex("""\buid=0\b""").containsMatchIn(output)
 
     /** 端末に導入済みのサードパーティ APK インストーラーを列挙する。 */
     fun queryExternalInstallers(context: Context): List<ExternalInstaller> {

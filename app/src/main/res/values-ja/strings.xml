@@ -123,9 +123,11 @@
     <string name="installer_sui">Sui</string>
     <string name="installer_chooser">その他のインストーラー（毎回選択）</string>
     <string name="installer_chooser_title">インストーラーを選択</string>
-    <string name="installer_option_with_status">%1$s（%2$s）</string>
-    <string name="installer_status_ready">稼働中</string>
-    <string name="installer_status_unavailable">未検出</string>
+    <string name="installer_mode_unavailable">%1$s（未検出）</string>
+    <string name="installer_root_checking">root権限を確認中…</string>
+    <string name="installer_root_granted">root権限を確認しました。</string>
+    <string name="installer_root_denied">root権限を取得できませんでした。root管理アプリでこのアプリの権限を許可してから再試行してください。</string>
+    <string name="installer_shizuku_granted">インストーラーを%1$sに設定しました。</string>
     <string name="installer_external_missing">%1$s（未インストール）</string>
     <string name="installer_external_unavailable">選択されたサードパーティ製インストーラーを開けませんでした。設定から別のインストーラーを選んでください。</string>
     <string name="installer_shizuku_unavailable">Shizukuサービスが起動していません。Shizukuを起動するか、設定から別のインストーラーを選んでください。</string>

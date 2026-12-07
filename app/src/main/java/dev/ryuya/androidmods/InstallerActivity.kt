@@ -30,6 +30,7 @@ abstract class InstallerActivity : AppCompatActivity() {
     private var shutterPermissionForInstall: Boolean = false
     private var installPermissionRepo: String? = null
     private var installPermissionMode: String = InstallerPreference.Mode.DEFAULT.id
+    private var settingsPermissionMode: String? = null
     private var lastInstallMode: String = InstallerPreference.Mode.DEFAULT.id
     private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { request, result ->
         val shutterRepo = shutterPermissionRepo
@@ -40,6 +41,24 @@ abstract class InstallerActivity : AppCompatActivity() {
             } else {
                 queue.clear()
                 message(getString(R.string.shutter_access_denied))
+            }
+            return@OnRequestPermissionResultListener
+        }
+        val pendingSetting = settingsPermissionMode
+        if (request == SETTINGS_PERMISSION_REQUEST && pendingSetting != null) {
+            settingsPermissionMode = null
+            val mode = InstallerPreference.Mode.fromId(pendingSetting)
+            if (result == PackageManager.PERMISSION_GRANTED &&
+                (mode == InstallerPreference.Mode.SHIZUKU || mode == InstallerPreference.Mode.SUI)
+            ) {
+                InstallerPreference.write(state!!.preferences, InstallerPreference.Config(mode))
+                state!!.notifyChanged()
+                val label = getString(
+                    if (mode == InstallerPreference.Mode.SUI) R.string.installer_sui else R.string.installer_shizuku,
+                )
+                Toast.makeText(this, getString(R.string.installer_shizuku_granted, label), Toast.LENGTH_SHORT).show()
+            } else {
+                message(getString(R.string.installer_shizuku_denied))
             }
             return@OnRequestPermissionResultListener
         }
@@ -75,6 +94,7 @@ abstract class InstallerActivity : AppCompatActivity() {
             shutterPermissionForInstall = saved.getBoolean("shutter_permission_install")
             installPermissionRepo = saved.getString("install_permission_repo")
             installPermissionMode = saved.getString("install_permission_mode", InstallerPreference.Mode.DEFAULT.id)
+            settingsPermissionMode = saved.getString("settings_permission_mode")
             lastInstallMode = saved.getString("last_install_mode", InstallerPreference.Mode.DEFAULT.id)
             installing = awaitingResult
             if (!awaitingResult && !installRepo.isEmpty()) autoRepo = installRepo
@@ -260,6 +280,38 @@ abstract class InstallerActivity : AppCompatActivity() {
                     }
                 },
             )
+    }
+
+    /** 設定ダイアログで Shizuku / Sui を選択した際に権限を確認・要求してから設定を確定する。 */
+    internal fun verifyAndSaveShizukuInstaller(mode: InstallerPreference.Mode) {
+        AppInstaller.ensureSuiInitialized(this)
+        if (mode == InstallerPreference.Mode.SUI && (!AppInstaller.usesSui() || !AppInstaller.shizukuAvailable())) {
+            message(getString(R.string.installer_sui_unavailable))
+            return
+        }
+        if (mode == InstallerPreference.Mode.SHIZUKU && !AppInstaller.shizukuAvailable()) {
+            message(getString(R.string.installer_shizuku_unavailable))
+            return
+        }
+        try {
+            if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+                InstallerPreference.write(state!!.preferences, InstallerPreference.Config(mode))
+                state!!.notifyChanged()
+                val label = getString(
+                    if (mode == InstallerPreference.Mode.SUI) R.string.installer_sui else R.string.installer_shizuku,
+                )
+                Toast.makeText(this, getString(R.string.installer_shizuku_granted, label), Toast.LENGTH_SHORT).show()
+                return
+            }
+            if (!Shizuku.shouldShowRequestPermissionRationale()) {
+                settingsPermissionMode = mode.id
+                Shizuku.requestPermission(SETTINGS_PERMISSION_REQUEST)
+                return
+            }
+        } catch (_: RuntimeException) {
+            settingsPermissionMode = null
+        }
+        message(getString(R.string.installer_shizuku_denied))
     }
 
     private fun requestShizukuInstallAccess(repo: String, mode: InstallerPreference.Mode) {
@@ -483,6 +535,7 @@ abstract class InstallerActivity : AppCompatActivity() {
         out.putBoolean("shutter_permission_install", shutterPermissionForInstall)
         out.putString("install_permission_repo", installPermissionRepo)
         out.putString("install_permission_mode", installPermissionMode)
+        out.putString("settings_permission_mode", settingsPermissionMode)
         out.putString("last_install_mode", lastInstallMode)
         out.putStringArrayList("queue", ArrayList<String?>(queue))
         super.onSaveInstanceState(out)
@@ -491,5 +544,6 @@ abstract class InstallerActivity : AppCompatActivity() {
     private companion object {
         const val SHUTTER_PERMISSION_REQUEST = 105
         const val INSTALL_PERMISSION_REQUEST = 106
+        const val SETTINGS_PERMISSION_REQUEST = 107
     }
 }

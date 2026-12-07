@@ -123,9 +123,11 @@
     <string name="installer_sui">Sui</string>
     <string name="installer_chooser">Other installer (choose each time)</string>
     <string name="installer_chooser_title">Choose installer</string>
-    <string name="installer_option_with_status">%1$s (%2$s)</string>
-    <string name="installer_status_ready">Running</string>
-    <string name="installer_status_unavailable">Unavailable</string>
+    <string name="installer_mode_unavailable">%1$s (unavailable)</string>
+    <string name="installer_root_checking">Checking root access…</string>
+    <string name="installer_root_granted">Root access confirmed.</string>
+    <string name="installer_root_denied">Could not obtain root access. Grant permission in your root manager and try again.</string>
+    <string name="installer_shizuku_granted">Installer set to %1$s.</string>
     <string name="installer_external_missing">%1$s (not installed)</string>
     <string name="installer_external_unavailable">The selected third-party installer could not be opened. Choose another installer in Settings.</string>
     <string name="installer_shizuku_unavailable">Shizuku service is not running. Start Shizuku or choose another installer in Settings.</string>
