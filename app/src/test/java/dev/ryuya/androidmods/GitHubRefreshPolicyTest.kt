@@ -28,4 +28,10 @@ class GitHubRefreshPolicyTest {
         assertEquals(0L, GitHubRefreshPolicy.retryAt(403, "22", null, null, false, now))
         assertEquals(0L, GitHubRefreshPolicy.retryAt(401, null, null, null, false, now))
     }
+
+    @Test
+    fun concurrencyUsesBoundedParallelismForBothAuthStates() {
+        assertEquals(6, GitHubRefreshPolicy.concurrency(authenticated = true))
+        assertEquals(4, GitHubRefreshPolicy.concurrency(authenticated = false))
+    }
 }

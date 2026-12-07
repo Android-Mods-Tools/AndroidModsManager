@@ -6,6 +6,12 @@ import java.time.format.DateTimeFormatter
 internal object GitHubRefreshPolicy {
     const val AUTO_INTERVAL = 6 * 60 * 60 * 1000L
     const val MIN_INTERVAL = 60 * 1000L
+    const val CONCURRENCY_AUTHENTICATED = 6
+    const val CONCURRENCY_ANONYMOUS = 4
+
+    /** 認証状態に応じた安全な最大同時リクエスト数を返す。 */
+    fun concurrency(authenticated: Boolean): Int =
+        if (authenticated) CONCURRENCY_AUTHENTICATED else CONCURRENCY_ANONYMOUS
 
     fun recent(now: Long, stamp: Long, interval: Long): Boolean =
         stamp > 0 && stamp <= now && now - stamp < interval

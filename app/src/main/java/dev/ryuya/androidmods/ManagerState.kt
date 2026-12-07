@@ -175,7 +175,7 @@ class ManagerState private constructor(c: Context) {
                 completed = all.size - selected.size
                 val summary = ParallelChecks.run<AppEntry?>(
                     ArrayList<AppEntry?>(selected),
-                    1,
+                    GitHubRefreshPolicy.concurrency(token != null),
                     Function { app: AppEntry? -> checkRelease(app!!, token) },
                     Consumer { result: ParallelChecks.Result? ->
                         completed++
@@ -207,17 +207,20 @@ class ManagerState private constructor(c: Context) {
         try {
             val cache = File(context.filesDir, "release-" + app.repo + ".json")
             val key = "etag_" + app.repo
+            val pageSize = if (app.migration != null) 30 else 20
             val response = Network.text(
-                "https://api.github.com/repos/Android-Mods-Tools/" + app.repo + "/releases?per_page=100",
+                "https://api.github.com/repos/Android-Mods-Tools/" + app.repo + "/releases?per_page=$pageSize",
                 if (cache.isFile()) preferences.getString(key, null) else null,
                 4 * 1024 * 1024,
                 token,
             )!!
             knownRetryAt = response.retryAt
-            val raw = if (response.unchanged) Io.read(cache) else response.text
-            val parsed = ReleaseMetadata.load(context, app, GitHubReleases.parse(app, raw)!!, true)
-            if (!response.unchanged) Io.write(cache, raw!!)
-            feeds.put(app.repo, parsed)
+            if (!response.unchanged || !feeds.containsKey(app.repo)) {
+                val raw = if (response.unchanged) Io.read(cache) else response.text
+                val parsed = ReleaseMetadata.load(context, app, GitHubReleases.parse(app, raw)!!, true)
+                if (!response.unchanged) Io.write(cache, raw!!)
+                feeds.put(app.repo, parsed)
+            }
             errors.remove(app.repo)
             preferences.edit().putString(key, response.etag)
                 .putLong("checked_" + app.repo, System.currentTimeMillis()).apply()
