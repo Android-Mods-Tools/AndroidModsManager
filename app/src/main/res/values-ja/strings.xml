@@ -114,4 +114,26 @@
     <string name="github_token_remove">トークンを削除</string>
     <string name="github_token_invalid">空白を含まないトークンを入力してください。</string>
     <string name="github_token_save_error">トークンの設定を保存できませんでした。</string>
+    <string name="installer_section_title">インストール</string>
+    <string name="installer_title">インストーラー</string>
+    <string name="installer_note">検証済みAPKのインストール方法を選択します。デフォルトのAndroidインストーラーのほか、Shizuku・root・Sui・その他のサードパーティ製インストーラーを使用できます。</string>
+    <string name="installer_default">デフォルト</string>
+    <string name="installer_shizuku">Shizuku</string>
+    <string name="installer_root">root</string>
+    <string name="installer_sui">Sui</string>
+    <string name="installer_chooser">その他のインストーラー（毎回選択）</string>
+    <string name="installer_chooser_title">インストーラーを選択</string>
+    <string name="installer_option_with_status">%1$s（%2$s）</string>
+    <string name="installer_status_ready">稼働中</string>
+    <string name="installer_status_unavailable">未検出</string>
+    <string name="installer_external_missing">%1$s（未インストール）</string>
+    <string name="installer_external_unavailable">選択されたサードパーティ製インストーラーを開けませんでした。設定から別のインストーラーを選んでください。</string>
+    <string name="installer_shizuku_unavailable">Shizukuサービスが起動していません。Shizukuを起動するか、設定から別のインストーラーを選んでください。</string>
+    <string name="installer_sui_unavailable">Suiが検出されませんでした。Suiモジュールが有効か確認するか、設定からShizukuなど別のインストーラーを選んでください。</string>
+    <string name="installer_shizuku_denied">ShizukuまたはSuiの権限が許可されていません。アクセスを許可するか、設定から別のインストーラーを選んでください。</string>
+    <string name="installer_installing">%1$sをインストール中…</string>
+    <string name="installer_installed">%1$sをインストールしました</string>
+    <string name="installer_privileged_failed">インストールできませんでした。%1$s</string>
+    <string name="installer_verify_after_failed">インストール後のアプリバージョンを確認できませんでした。</string>
+    <string name="batch_note_privileged">選択中のインストーラーで、準備済みの更新を順に自動インストールします。</string>
 </resources>

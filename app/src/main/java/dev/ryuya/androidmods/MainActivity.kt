@@ -47,6 +47,8 @@ class MainActivity : InstallerActivity() {
     private var summary: MaterialTextView? = null
     private var lastCheck: MaterialTextView? = null
     private var githubTokenStatus: MaterialTextView? = null
+    private var installerStatus: MaterialTextView? = null
+    private var batchNoteView: MaterialTextView? = null
     private var activityMessage: MaterialTextView? = null
     private var empty: MaterialTextView? = null
     private var progress: LinearProgressIndicator? = null
@@ -229,14 +231,14 @@ class MainActivity : InstallerActivity() {
         )
         installAll!!.setMinHeight(Ui.dp(this, 56))
         updatesPanel!!.addView(installAll, spaced(4))
-        val batchNote =
+        batchNoteView =
             style(
                 Ui.text(this, getString(R.string.batch_note), false),
                 MR.style.TextAppearance_Material3_BodyMedium,
                 true,
             )
-        batchNote.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0)
-        updatesPanel!!.addView(batchNote, spaced(8))
+        batchNoteView!!.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0)
+        updatesPanel!!.addView(batchNoteView, spaced(8))
         page.addView(updatesPanel, LayoutParams(-1, -2))
         updateList = Ui.group(this, page, 16)
         updatesEmpty = Ui.empty(this, getString(R.string.no_updates))
@@ -249,6 +251,16 @@ class MainActivity : InstallerActivity() {
         toggle(channels, R.string.previews, R.string.previews_note, "previews", true)
         Ui.divider(this, channels, 16)
         toggle(channels, R.string.auto_check, R.string.auto_check_note, "auto_check", true)
+        Ui.section(this, page, getString(R.string.installer_section_title), 28)
+        val installGroup = Ui.group(this, page, 0)
+        installerStatus =
+            Ui.navRow(
+                this,
+                installGroup,
+                getString(R.string.installer_title),
+                android.view.View.OnClickListener { v: View? -> InstallerDialog.show(this, state!!) },
+            )
+        Ui.footnote(this, page, getString(R.string.installer_note), 10)
         // Update sources: the one actionable item (token) is a row; the explanations sit below
         // the group as footnotes so the group itself stays scannable.
         Ui.section(this, page, getString(R.string.network_title), 28)
@@ -348,6 +360,15 @@ class MainActivity : InstallerActivity() {
         if (!built) return
         val tokenStatus = state!!.gitHubTokenStatus()
         showTokenStatus(tokenStatus)
+        val installerConfig = InstallerPreference.read(state!!.preferences)
+        installerStatus?.let { v ->
+            v.setText(InstallerPreference.summary(this, installerConfig))
+            v.setVisibility(View.VISIBLE)
+        }
+        batchNoteView?.setText(
+            if (installerConfig.mode.isPrivileged()) R.string.batch_note_privileged
+            else R.string.batch_note,
+        )
         var installed: Int = 0
         var updates: Int = 0
         var ready: Int = 0
