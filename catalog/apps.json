@@ -100,6 +100,16 @@
         "packageName": "dev.ryuya.speakersoundtools",
         "firstVersion": "0.1.1"
       }
+    },
+    {
+      "repo": "AppIsolationTools",
+      "packageName": "dev.ryuya.appisolationtools",
+      "title": "App Isolation Tools",
+      "description": "Zygisk Next / OnyxZygisk 向けアプリ単位の StrictClean マウント環境分離",
+      "category": "device",
+      "certificates": [
+        "c33e46012b4beb37cea0713ad93f243088c24c75f5397c2611b7680a5eac0100"
+      ]
     }
   ]
 }
