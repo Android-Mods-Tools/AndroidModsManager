@@ -2,14 +2,46 @@
 
 日本語 · [English](README.en.md)
 
-Android Mods Toolsのアプリをひとつの画面で探し、インストール・更新できるAndroidアプリです。Android 15以降に対応します。rootやVectorは不要です。
+Android Mods Tools のアプリをひとつの画面で検索・インストール・更新できる Android 向け管理アプリです。
 
-- 公開カタログ（[`catalog/apps.json`](catalog/apps.json)）は起動中に更新でき、同梱カタログはオフラインでも表示できます。
-- 複数アプリの公開リリースを並列に確認（未認証時は最大4件、任意のGitHub個人アクセストークン設定時は最大6件）し、ETagによる差分確認とレート制限に応じた再試行制御を行います。
-- ダウンロードしたAPKのパッケージ名・署名証明書・SHA-256・バージョンを照合し、OS非対応APKも検出します。
-- インストール方法は「設定 → インストーラー」から、デフォルトのAndroidインストーラー、Shizuku、root、Sui、サードパーティ製インストーラー（特定アプリの指定または毎回選択）を選べます。未検出のShizuku／Suiは選択肢に表示せず、root・Shizuku・Sui選択時はその場で権限を確認してから設定を保存します。
-- 実験版を含める切替、更新の一括準備・順次インストール、パッケージ名変更に伴う旧版からの移行案内、日本語／英語UI、ライト／ダークモード、アプリ内ライセンス一覧に対応します。
+- **動作環境**　Android 15（API 35）以降、ARM64（`arm64-v8a`）専用です。通常の利用に root や Vector は不要です。
+- **ダウンロード**　[GitHub Releases](https://github.com/Android-Mods-Tools/AndroidModsManager/releases) から APK を入手できます。
 
-[GitHub Releases](https://github.com/Android-Mods-Tools/AndroidModsManager/releases) · [開発・署名手順](docs/releasing.md)
+## 公開カタログ
 
-OneUI Mods Managerと同じコードベースを使用しています。MIT License。
+アプリの起動中に[公開カタログ](catalog/apps.json)を更新できます。ビルド時に同じファイルから生成したカタログを APK に同梱しているため、オフラインでもアプリ一覧を閲覧できます。
+
+現在の掲載アプリは次の9件です。
+
+- Android Mods Manager
+- Dark App Tools
+- Package Installer Compatibility
+- Tail ADB
+- Legacy Game Tools
+- Rain Compatibility Tools
+- Profile Tools
+- Speaker Sound Tools
+- App Isolation Tools
+
+## 主な機能
+
+- **検索**　アプリ名、説明、パッケージ名で検索し、インストール済み・未インストールで絞り込めます。
+- **リリース確認**　GitHub の公開リリースを未認証時は最大4件、GitHub 個人アクセストークン（任意）での認証時は最大6件まで並列に確認します。ETag で変更の有無を確認し、HTTP 304 の場合はキャッシュを再利用します。レート制限に応じて再試行のタイミングを調整します。
+- **更新**　「更新」タブで更新をまとめてダウンロードし、準備済みの APK を順にインストールできます。設定の「実験版の更新を含める」で、プレリリースを更新候補に含めるかどうかを選べます。
+- **APK の検証**　インストール前に、ダウンロードした APK のパッケージ名、署名証明書、SHA-256、バージョン、端末の Android バージョンとの互換性（`minSdk`）を確認します。デバッグ可能な APK とテスト専用の APK は拒否します。
+- **旧版からの移行**　パッケージ名が変更された移行対象アプリでは、旧版を検出するとアプリの詳細画面に移行手順を表示します。
+- **表示と言語**　Material 3 のライト／ダークテーマに対応し、表示言語を日本語と英語で切り替えられます。
+- **ライセンス**　「設定 → ライセンス」でコンポーネント一覧を検索し、各項目のライセンス本文や著作権表示を確認できます。
+
+## インストーラーの選択
+
+「設定 → インストーラー」で、Android 標準のインストーラー（デフォルト）、Shizuku、root、Sui、サードパーティ製の APK インストーラーを選べます。サードパーティ製の場合は、特定のアプリを指定するか、毎回選択できます。
+
+- Shizuku と Sui は、検出された場合のみ候補に表示されます。選択済みのものが検出されなくなった場合は「未検出」と表示されます。
+- root、Shizuku、Sui を選ぶと、その場で権限を確認し、許可されている場合にのみ設定を保存します。
+
+## リリースビルド
+
+R8 でコードを最適化し（`minifyEnabled`）、未使用のリソースを削除します（`shrinkResources`）。さらに、対象 ABI を `arm64-v8a`、言語リソースを日本語と英語に限定し、不要なビルド情報やライブラリのメタデータを除外して APK のサイズを抑えています。
+
+[開発・署名手順](docs/releasing.md) · [MIT License](LICENSE)
