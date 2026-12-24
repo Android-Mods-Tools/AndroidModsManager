@@ -15,7 +15,7 @@ import java.util.ArrayList
 import kotlin.jvm.JvmField
 import rikka.shizuku.Shizuku
 
-/* Installation is sequential, user-confirmed, and rechecks the local APK before sharing it. */
+/* ユーザーの確認に従って順にインストールし、共有前に端末上の APK を再検証する。 */
 abstract class InstallerActivity : AppCompatActivity() {
     @JvmField protected var state: ManagerState? = null
     private val queue: ArrayDeque<String?> = ArrayDeque<String?>()
@@ -380,7 +380,7 @@ abstract class InstallerActivity : AppCompatActivity() {
                 } else {
                     Toast.makeText(this, getString(R.string.installer_installed, app.title), Toast.LENGTH_SHORT).show()
                     if (queue.peek() == repo) queue.remove()
-                    queue.peek()?.let { next -> manager.main.postDelayed({ install(next) }, 250) }
+                    scheduleNextInstall()
                 }
             }
         }
@@ -476,7 +476,7 @@ abstract class InstallerActivity : AppCompatActivity() {
                 } else {
                     Toast.makeText(this, R.string.shutter_granted, Toast.LENGTH_SHORT).show()
                     if (install && queue.peek() == repo) queue.remove()
-                    queue.peek()?.let { next -> manager.main.postDelayed({ install(next) }, 250) }
+                    scheduleNextInstall()
                 }
             }
         }
@@ -506,9 +506,22 @@ abstract class InstallerActivity : AppCompatActivity() {
             }
             installRepo = ""
             refreshView()
-            if (success && !queue.isEmpty())
-                state!!.main.postDelayed(Runnable { install(queue.peek()!!) }, 250)
+            if (success) scheduleNextInstall()
         }
+    }
+
+    /** 次の待機中アプリがあれば、Activity が有効かつ先頭が変わっていないことを確認して遅延起動する。 */
+    private fun scheduleNextInstall() {
+        val manager = state ?: return
+        val next = queue.peek() ?: return
+        manager.main.postDelayed(
+            {
+                if (!isFinishing && !isDestroyed && queue.peek() == next) {
+                    install(next)
+                }
+            },
+            250,
+        )
     }
 
     protected fun message(body: String?) {

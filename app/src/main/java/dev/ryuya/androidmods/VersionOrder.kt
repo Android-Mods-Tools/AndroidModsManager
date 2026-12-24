@@ -7,13 +7,14 @@ import kotlin.jvm.JvmStatic
 import kotlin.math.max
 import kotlin.math.min
 
-/* Numeric components precede prerelease identifiers; no lexicographic 1.10 < 1.9 mistake. */
+/* ドットで区切った各要素を数値で比較し、同じ場合にプレリリース識別子を比較する。 */
 object VersionOrder {
     private val FORMAT: Pattern? =
         Pattern.compile("^[vV]?(\\d+(?:\\.\\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$")
 
     @JvmStatic
     fun compare(a: String?, b: String?): OptionalInt? {
+        if (a == null || b == null) return OptionalInt.empty()
         val left = VersionOrder.FORMAT!!.matcher(a)
         val right = VersionOrder.FORMAT!!.matcher(b)
         if (!left.matches() || !right.matches()) return OptionalInt.empty()

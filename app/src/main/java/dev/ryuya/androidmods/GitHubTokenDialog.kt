@@ -57,9 +57,10 @@ internal object GitHubTokenDialog {
             remove?.isEnabled = false
             input.isEnabled = false
             state.saveGitHubToken(token) { saved ->
+                if (activity.isFinishing || activity.isDestroyed || !dialog.isShowing) return@saveGitHubToken
                 if (saved) {
                     dialog.dismiss()
-                } else if (dialog.isShowing) {
+                } else {
                     save.isEnabled = true
                     remove?.isEnabled = true
                     input.isEnabled = true

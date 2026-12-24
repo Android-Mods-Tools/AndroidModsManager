@@ -1,6 +1,7 @@
 package dev.ryuya.androidmods
 
 import java.util.List
+import java.util.OptionalInt
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -37,6 +38,19 @@ class ReleasePolicyTest {
     fun unknownTagsDoNotInventUpdates() {
         assertTrue(VersionOrder.compare("rolling", "1.0.0")!!.isEmpty())
         assertFalse(ReleasePolicy.update(4, "1.0.0", release("rolling", 0, false)))
+    }
+
+    @Test
+    fun missingVersionNamesCannotBeCompared() {
+        assertEquals(OptionalInt.empty(), VersionOrder.compare(null, "1.0.0"))
+        assertEquals(OptionalInt.empty(), VersionOrder.compare("1.0.0", null))
+        assertEquals(OptionalInt.empty(), VersionOrder.compare(null, null))
+    }
+
+    @Test
+    fun missingVersionNamesDoNotTriggerUpdatesWithoutBuildNumber() {
+        assertFalse(ReleasePolicy.update(4, null, release("1.0.0", 0, false)))
+        assertFalse(ReleasePolicy.update(4, "1.0.0", release(null, 0, false)))
     }
 
     @Test

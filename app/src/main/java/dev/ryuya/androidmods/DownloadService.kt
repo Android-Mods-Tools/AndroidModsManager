@@ -16,15 +16,23 @@ import java.nio.file.StandardCopyOption
 import java.util.LinkedHashSet
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.regex.Pattern
+import kotlin.concurrent.Volatile
 
-/* User-initiated foreground downloads. Installation always uses Android's confirmation UI. */
+/* ユーザーが開始したダウンロードをフォアグラウンドで実行する。 */
 class DownloadService : Service() {
     private val worker: ExecutorService? = Executors.newSingleThreadExecutor()
     private val canceled: AtomicBoolean = AtomicBoolean()
     private var state: ManagerState? = null
+    @Volatile private var currentTitle: String = ""
+
+    // サービスの実行状態はメインスレッドでのみ読み書きする。
     private var running: Boolean = false
+    private var latestStartId: Int = 0
+    private var currentRunToken: Long = 0
+    private var destroyed: Boolean = false
 
     override fun onCreate() {
         super.onCreate()
@@ -40,27 +48,47 @@ class DownloadService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, id: Int): Int {
+        latestStartId = id
         if (intent == null) {
-            stopSelf()
+            if (!running) stopSelf(latestStartId)
             return Service.START_NOT_STICKY
         }
-        if ("cancel" == intent.getAction()) {
+        if ("cancel" == intent.action) {
             canceled.set(true)
+            if (!running) stopSelf(latestStartId)
             return Service.START_NOT_STICKY
         }
-        if (running) return Service.START_NOT_STICKY
+        if (running || destroyed) {
+            // 新しい処理を開始しない場合も、フォアグラウンド起動の要求に応える。
+            startForeground(
+                DownloadService.NOTICE,
+                notification(
+                    currentTitle.ifEmpty { getString(R.string.preparing) },
+                    state!!.downloadPercent,
+                )!!,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+            )
+            if (destroyed) {
+                stopForeground(Service.STOP_FOREGROUND_REMOVE)
+                stopSelf(latestStartId)
+            }
+            return Service.START_NOT_STICKY
+        }
         running = true
         canceled.set(false)
+        val runToken = ++currentRunToken
+        currentTitle = getString(R.string.preparing)
         state!!.downloading = true
         state!!.downloadError = ""
+        state!!.downloadPercent = 0
         startForeground(
             DownloadService.NOTICE,
-            notification(getString(R.string.preparing), 0)!!,
+            notification(currentTitle, 0)!!,
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
         )
         val requested = intent.getStringArrayListExtra("repos")
-        worker!!.execute(
-            Runnable {
+        try {
+            worker!!.execute {
                 try {
                     if (requested != null)
                         for (repo in LinkedHashSet<String?>(requested)) {
@@ -69,6 +97,7 @@ class DownloadService : Service() {
                             if (app == null) continue
                             val release = state!!.release(app)
                             if (release == null || ReadyStore.read(this, app) != null) continue
+                            currentTitle = app.title ?: ""
                             state!!.downloadRepo = repo!!
                             state!!.downloadPercent = 0
                             state!!.notifyChanged()
@@ -84,15 +113,26 @@ class DownloadService : Service() {
                             }
                         }
                 } finally {
-                    state!!.downloading = false
-                    state!!.downloadRepo = ""
-                    state!!.notifyChanged()
-                    stopForeground(Service.STOP_FOREGROUND_REMOVE)
-                    stopSelf()
+                    state!!.main.post { finishRun(runToken) }
                 }
-            },
-        )
+            }
+        } catch (_: RejectedExecutionException) {
+            finishRun(runToken)
+        }
         return Service.START_NOT_STICKY
+    }
+
+    /** メインスレッドで停止処理を済ませてから、次のダウンロードを開始できることを通知する。 */
+    private fun finishRun(runToken: Long) {
+        if (runToken != currentRunToken) return
+        running = false
+        state!!.downloading = false
+        state!!.downloadRepo = ""
+        if (!destroyed) {
+            stopForeground(Service.STOP_FOREGROUND_REMOVE)
+            stopSelf(latestStartId)
+        }
+        state!!.notifyChanged()
     }
 
     @Throws(Exception::class)
@@ -192,6 +232,7 @@ class DownloadService : Service() {
     }
 
     override fun onDestroy() {
+        destroyed = true
         canceled.set(true)
         worker!!.shutdown()
         super.onDestroy()
