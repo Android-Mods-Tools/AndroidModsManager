@@ -70,6 +70,7 @@
     <string name="cancel">Cancel</string>
     <string name="error_title">Unable to continue</string>
     <string name="error_network">The download did not finish. Check your connection and try again.</string>
+    <string name="error_storage">Could not save the update. Check available storage and try again.</string>
     <string name="error_hash">The downloaded file does not match its published SHA-256.</string>
     <string name="error_signature">The APK certificate does not match this app.</string>
     <string name="error_package">This APK is not for the selected app.</string>

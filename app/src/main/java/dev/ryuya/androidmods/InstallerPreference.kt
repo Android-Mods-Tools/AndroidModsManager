@@ -55,6 +55,7 @@ internal object InstallerPreference {
     }
 
     fun write(prefs: SharedPreferences, config: Config) {
+        invalidateLabel()
         val edit = prefs.edit().putString(KEY_MODE, config.mode.id)
         if (config.mode == Mode.EXTERNAL) {
             edit.putString(KEY_COMPONENT, config.component)
@@ -68,6 +69,22 @@ internal object InstallerPreference {
         edit.apply()
     }
 
+    private var cachedComponent: String? = null
+    private var cachedLabel: String? = null
+
+    fun invalidateLabel() {
+        cachedComponent = null
+        cachedLabel = null
+    }
+
+    internal fun externalLabel(component: String, resolve: () -> String?): String? {
+        if (component != cachedComponent) {
+            cachedLabel = resolve()
+            cachedComponent = component
+        }
+        return cachedLabel
+    }
+
     /** 現在の設定値を設定画面向けの表示ラベルへ変換する。 */
     fun summary(context: Context, config: Config): String = when (config.mode) {
         Mode.DEFAULT -> context.getString(R.string.installer_default)
@@ -76,7 +93,9 @@ internal object InstallerPreference {
         Mode.SUI -> context.getString(R.string.installer_sui)
         Mode.CHOOSER -> context.getString(R.string.installer_chooser)
         Mode.EXTERNAL -> {
-            val resolved = AppInstaller.resolveExternalLabel(context, config.component)
+            val resolved = externalLabel(config.component) {
+                AppInstaller.resolveExternalLabel(context, config.component)
+            }
             when {
                 resolved != null -> resolved
                 config.label.isNotEmpty() -> context.getString(R.string.installer_external_missing, config.label)

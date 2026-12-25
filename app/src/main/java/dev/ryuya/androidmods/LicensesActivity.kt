@@ -33,7 +33,7 @@ import kotlin.jvm.JvmRecord
 import kotlin.math.max
 import org.json.JSONArray
 
-/* Searchable component index and separate, readable license/attribution pages. */
+/** ライブラリの検索とライセンス本文・帰属表示の閲覧を提供する。 */
 class LicensesActivity : AppCompatActivity() {
     @JvmRecord
     private data class Library(
@@ -150,6 +150,7 @@ class LicensesActivity : AppCompatActivity() {
 
     private fun showCatalog() {
         detailBack.isEnabled = false
+        detail?.dispose()
         detail = null
         header(getString(R.string.legal_title), getString(R.string.legal_catalog_hint))
         val field = TextInputLayout(this)
@@ -178,6 +179,14 @@ class LicensesActivity : AppCompatActivity() {
         results.addView(empty, android.widget.FrameLayout.LayoutParams(-1, -1))
         list.setEmptyView(empty)
         root.addView(results, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+        list.adapter = adapter
+        list.setOnItemClickListener { _, _, position, _ ->
+            val item = visible.getOrNull(position) ?: return@setOnItemClickListener
+            rememberList()
+            getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(root.windowToken, 0)
+            selected = item.id
+            showDetail(item, null)
+        }
         filter()
         list.post(Runnable { list.setSelectionFromTop(first, top) })
         search.addTextChangedListener(
@@ -206,65 +215,53 @@ class LicensesActivity : AppCompatActivity() {
         )
     }
 
+    private val visible = ArrayList<Library>()
+    private data class ViewHolder(
+        val title: MaterialTextView,
+        val description: MaterialTextView,
+        val reference: MaterialTextView,
+    )
+
+    private val adapter = object : BaseAdapter() {
+        override fun getCount() = visible.size
+        override fun getItem(position: Int) = visible[position]
+        override fun getItemId(position: Int) = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val card = convertView as? MaterialCardView ?: MaterialCardView(this@LicensesActivity).apply {
+                cardElevation = 0f
+                strokeWidth = 0
+                radius = dp(20).toFloat()
+                val body = LinearLayout(this@LicensesActivity)
+                body.orientation = LinearLayout.VERTICAL
+                body.setPadding(dp(20), dp(16), dp(20), dp(16))
+                val holder = ViewHolder(
+                    text("", true), text("", false), text(getString(R.string.legal_reference_only), false),
+                )
+                body.addView(holder.title)
+                body.addView(holder.description)
+                body.addView(holder.reference)
+                addView(body)
+                tag = holder
+            }
+            val holder = card.tag as ViewHolder
+            val item = getItem(position)
+            holder.title.text = title(item)
+            holder.description.text =
+                (if (TextCompatibility.isBlank(version(item))) "" else version(item) + " · ") + item.license
+            holder.reference.visibility = if (item.reference) View.VISIBLE else View.GONE
+            return card
+        }
+    }
+
     private fun filter() {
         val needle = TextCompatibility.strip(query).lowercase()
-        val visible = ArrayList<LicensesActivity.Library>()
-        for (item in libraries) if (
-            (title(item) + " " + item.id + " " + version(item) + " " + item.license)
-                .lowercase()
-                .contains(needle)
-        )
-            visible.add(item)
-        list.setAdapter(
-            object : BaseAdapter() {
-                override fun getCount(): Int {
-                    return visible.size
-                }
-
-                override fun getItem(p: Int): Any? {
-                    return visible.get(p)
-                }
-
-                override fun getItemId(p: Int): Long {
-                    return p.toLong()
-                }
-
-                override fun getView(
-                    p: Int,
-                    recycled: View?,
-                    parent: ViewGroup?,
-                ): View {
-                    val item = visible.get(p)
-                    val card = MaterialCardView(this@LicensesActivity).apply {
-                        cardElevation = 0f
-                        strokeWidth = 0
-                        radius = dp(20).toFloat()
-                    }
-                    val body = LinearLayout(this@LicensesActivity)
-                    body.setOrientation(LinearLayout.VERTICAL)
-                    body.setPadding(dp(20), dp(16), dp(20), dp(16))
-                    card.addView(body)
-                    body.addView(text(title(item), true))
-                    val description =
-                        text(
-                            (if (TextCompatibility.isBlank(version(item))) ""
-                            else version(item) + " · ") + item.license,
-                            false,
-                        )
-                    body.addView(description)
-                    if (item.reference)
-                        body.addView(text(getString(R.string.legal_reference_only), false))
-                    return card
-                }
-            },
-        )
-        list.setOnItemClickListener { _, _, position, _ ->
-            val item = visible.getOrNull(position) ?: return@setOnItemClickListener
-            rememberList()
-            getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(root.windowToken, 0)
-            selected = item.id
-            showDetail(item, null)
+        visible.clear()
+        libraries.filterTo(visible) {
+            (title(it) + " " + it.id + " " + version(it) + " " + it.license).lowercase().contains(needle)
         }
+        adapter.notifyDataSetChanged()
+        if (first == 0) list.setSelection(0)
     }
 
     private fun showDetail(
@@ -339,7 +336,7 @@ class LicensesActivity : AppCompatActivity() {
 
     private fun readOrError(path: String): String {
         try {
-            return read(path)
+            return LicenseText.read(path, ::read)
         } catch (error: IOException) {
             return getString(R.string.legal_load_error)
         }
@@ -350,6 +347,11 @@ class LicensesActivity : AppCompatActivity() {
             first = list.getFirstVisiblePosition()
             top = if (list.getChildCount() > 0) list.getChildAt(0).getTop() else 0
         }
+    }
+
+    override fun onDestroy() {
+        detail?.dispose()
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(out: Bundle) {

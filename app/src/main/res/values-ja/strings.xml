@@ -70,6 +70,7 @@
     <string name="cancel">キャンセル</string>
     <string name="error_title">操作を続けられませんでした</string>
     <string name="error_network">ダウンロードを完了できませんでした。接続を確認して再試行してください。</string>
+    <string name="error_storage">更新ファイルを保存できませんでした。空き容量を確認して再試行してください。</string>
     <string name="error_hash">ダウンロードしたファイルのSHA-256が公開値と一致しません。</string>
     <string name="error_signature">APKの証明書がこのアプリのものと一致しません。</string>
     <string name="error_package">選択したアプリと異なるAPKです。</string>

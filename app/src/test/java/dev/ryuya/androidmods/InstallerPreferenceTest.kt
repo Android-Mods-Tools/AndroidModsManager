@@ -171,4 +171,31 @@ class InstallerPreferenceTest {
         assertFalse(AppInstaller.parseRootIdOutput("uid=10250(u0_a250)"))
         assertFalse(AppInstaller.parseRootIdOutput(""))
     }
+
+    @Test
+    fun dialogAndRuntimeRequireTheSameBroker() {
+        for (binder in listOf(true, false)) for (sui in listOf(true, false)) {
+            for (mode in listOf(InstallerPreference.Mode.SHIZUKU, InstallerPreference.Mode.SUI)) {
+                val choice = InstallerDialog.visibleBuiltInModes(binder, sui, mode).single { it.mode == mode }
+                assertEquals(!choice.unavailable, AppInstaller.available(mode, binder, sui))
+            }
+        }
+        assertFalse(AppInstaller.available(InstallerPreference.Mode.SHIZUKU, true, true))
+        assertFalse(AppInstaller.available(InstallerPreference.Mode.SUI, true, false))
+    }
+
+    @Test
+    fun labelsIncludingMissingComponentsAreCachedUntilInvalidation() {
+        InstallerPreference.invalidateLabel()
+        var queries = 0
+        repeat(5) { InstallerPreference.externalLabel("missing") { queries++; null } }
+        assertEquals(1, queries)
+        assertEquals("Label", InstallerPreference.externalLabel("other") { queries++; "Label" })
+        assertEquals("Label", InstallerPreference.externalLabel("other") { queries++; "New" })
+        assertEquals(2, queries)
+        InstallerPreference.invalidateLabel()
+        assertEquals("New", InstallerPreference.externalLabel("other") { queries++; "New" })
+        assertEquals(3, queries)
+        InstallerPreference.invalidateLabel()
+    }
 }

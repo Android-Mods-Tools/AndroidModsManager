@@ -4,8 +4,11 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
-/** Serial, off-main work. Idle threads are released; accepted work is never delayed or dropped. */
+/** 用途ごとに処理を直列化し、待機中のスレッドを解放する。 */
 internal object BackgroundExecutors {
+    fun updates() = serial("GitHubUpdateChecks")
+    fun operations() = serial("InstallerOperations")
+
     fun serial(
         name: String,
         daemon: Boolean = false,

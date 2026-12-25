@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
@@ -45,6 +46,23 @@ internal object AppInstaller {
         runCatching { Shizuku.pingBinder() && !Shizuku.isPreV11() }.getOrDefault(false)
 
     fun usesSui(): Boolean = runCatching { Sui.isSui() }.getOrDefault(false)
+
+    fun available(mode: InstallerPreference.Mode): Boolean =
+        when (mode) {
+            InstallerPreference.Mode.SHIZUKU, InstallerPreference.Mode.SUI ->
+                available(mode, shizukuAvailable(), usesSui())
+            else -> true
+        }
+
+    fun available(mode: InstallerPreference.Mode, binderAvailable: Boolean, sui: Boolean): Boolean = when (mode) {
+        InstallerPreference.Mode.SHIZUKU -> binderAvailable && !sui
+        InstallerPreference.Mode.SUI -> binderAvailable && sui
+        else -> true
+    }
+
+    fun unavailableMessage(mode: InstallerPreference.Mode): Int =
+        if (mode == InstallerPreference.Mode.SUI) R.string.installer_sui_unavailable
+        else R.string.installer_shizuku_unavailable
 
     /** Shizuku / Sui のバインダが利用可能で権限が付与されているかを返す。 */
     fun hasShizukuPermission(): Boolean =
@@ -136,14 +154,25 @@ internal object AppInstaller {
         }.sortedBy { it.label.lowercase() }
     }
 
+    private fun externalActivity(context: Context, component: ComponentName): ActivityInfo? {
+        val pm = context.packageManager
+        return runCatching {
+            val info = pm.getActivityInfo(component, PackageManager.ComponentInfoFlags.of(0L))
+            val enabled = when (pm.getComponentEnabledSetting(component)) {
+                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> info.enabled
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+                else -> false
+            }
+            info.takeIf { enabled && it.exported && it.applicationInfo.enabled }
+        }.getOrNull()
+    }
+
     /** 保存済みコンポーネント名から現在のアプリ表示名を解決する。存在しない場合は null。 */
     fun resolveExternalLabel(context: Context, component: String): String? {
         if (component.isEmpty()) return null
         val cn = ComponentName.unflattenFromString(component) ?: return null
         val pm = context.packageManager
-        val activity = runCatching {
-            pm.getActivityInfo(cn, PackageManager.ComponentInfoFlags.of(0L))
-        }.getOrNull() ?: return null
+        val activity = externalActivity(context, cn) ?: return null
         val appLabel = runCatching { pm.getApplicationLabel(activity.applicationInfo).toString().trim() }
             .getOrDefault(cn.packageName)
         val actLabel = runCatching { activity.loadLabel(pm).toString().trim() }.getOrDefault("")
@@ -160,33 +189,35 @@ internal object AppInstaller {
         context: Context,
         uri: Uri,
         config: InstallerPreference.Config,
-    ): Intent? = when (config.mode) {
-        InstallerPreference.Mode.CHOOSER -> {
-            val base = Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, MIME_APK)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            base.clipData = ClipData.newRawUri("", uri)
-            Intent.createChooser(base, context.getString(R.string.installer_chooser_title))
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        InstallerPreference.Mode.EXTERNAL -> {
-            val cn = ComponentName.unflattenFromString(config.component) ?: return null
-            val intentAction = if (config.action == InstallerPreference.ACTION_VIEW) {
-                Intent.ACTION_VIEW
-            } else {
-                Intent.ACTION_INSTALL_PACKAGE
+    ): Intent? {
+        return when (config.mode) {
+            InstallerPreference.Mode.CHOOSER -> {
+                val base = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, MIME_APK)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                base.clipData = ClipData.newRawUri("", uri)
+                Intent.createChooser(base, context.getString(R.string.installer_chooser_title))
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            val intent = Intent(intentAction)
-                .setDataAndType(uri, MIME_APK)
-                .setComponent(cn)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            intent.clipData = ClipData.newRawUri("", uri)
-            if (intentAction == Intent.ACTION_INSTALL_PACKAGE) {
-                intent.putExtra(Intent.EXTRA_RETURN_RESULT, true)
+            InstallerPreference.Mode.EXTERNAL -> {
+                val cn = ComponentName.unflattenFromString(config.component) ?: return null
+                val intentAction = if (config.action == InstallerPreference.ACTION_VIEW) {
+                    Intent.ACTION_VIEW
+                } else {
+                    Intent.ACTION_INSTALL_PACKAGE
+                }
+                val intent = Intent(intentAction)
+                    .setDataAndType(uri, MIME_APK)
+                    .setComponent(cn)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                intent.clipData = ClipData.newRawUri("", uri)
+                if (intentAction == Intent.ACTION_INSTALL_PACKAGE) {
+                    intent.putExtra(Intent.EXTRA_RETURN_RESULT, true)
+                }
+                if (externalActivity(context, cn) == null) null else intent
             }
-            if (intent.resolveActivity(context.packageManager) == null) null else intent
+            else -> null
         }
-        else -> null
     }
 
     /**
@@ -200,12 +231,7 @@ internal object AppInstaller {
     ) {
         require(mode.isPrivileged())
         ensureSuiInitialized(context)
-        if (mode == InstallerPreference.Mode.SUI && (!usesSui() || !shizukuAvailable())) {
-            throw IOException(context.getString(R.string.installer_sui_unavailable))
-        }
-        if (mode == InstallerPreference.Mode.SHIZUKU && !shizukuAvailable()) {
-            throw IOException(context.getString(R.string.installer_shizuku_unavailable))
-        }
+        if (!available(mode)) throw IOException(context.getString(unavailableMessage(mode)))
 
         // 検証後にファイルが差し替わらないよう一時ファイルへ複製してから署名・ハッシュを再照合する。
         val apk = File.createTempFile("mgr-install-", ".apk", context.cacheDir)
@@ -214,6 +240,8 @@ internal object AppInstaller {
             ApkVerifier.verify(context, app, apk, requireNotNull(ready.digest), ready.code)
             val user = currentUserId().toString()
             val command = listOf("pm", "install", "--user", user, "-r", "-S", apk.length().toString())
+            if (!available(mode)) throw IOException(context.getString(unavailableMessage(mode)))
+            ReadyStore.requireCurrent(context, app, ready)
             runCommand(mode, command, apk)
             if (app.packageName != context.packageName) {
                 val installed = InstalledApp.fresh(context, app)

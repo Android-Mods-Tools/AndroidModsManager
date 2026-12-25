@@ -54,10 +54,15 @@ object Catalog {
     fun load(context: Context): MutableList<AppEntry?>? {
         val bundled = bundled(context)
         val cache = File(context.filesDir, "catalog.json")
-        if (!cache.isFile()) return bundled
+        val prefs = context.getSharedPreferences("manager", Context.MODE_PRIVATE)
+        if (!cache.isFile()) {
+            prefs.edit().remove("catalog_etag").remove("last_check").apply()
+            return bundled
+        }
         return try {
             mergeMigrations(read(Io.read(cache)), bundled)
         } catch (ignored: Exception) {
+            prefs.edit().remove("catalog_etag").remove("last_check").apply()
             bundled
         }
     }
@@ -67,17 +72,17 @@ object Catalog {
     fun refresh(c: Context): MutableList<AppEntry?>? {
         val cache = File(c.filesDir, "catalog.json")
         val prefs = c.getSharedPreferences("manager", Context.MODE_PRIVATE)
-        val response = Network.text(
-            "https://raw.githubusercontent.com/Android-Mods-Tools/AndroidModsManager/main/catalog/apps.json",
-            if (cache.isFile()) prefs.getString("catalog_etag", null) else null,
-            512000,
-        )!!
-        val raw = if (response.unchanged) Io.read(cache) else response.text
-        val result = mergeMigrations(Catalog.read(raw), bundled(c))
-        if (!response.unchanged) {
-            Io.write(cache, raw!!)
-            prefs.edit().putString("catalog_etag", response.etag).apply()
-        }
-        return result
+        val bundled = bundled(c)
+        return Io.refresh(
+            cache, prefs.getString("catalog_etag", null),
+            saveTag = { prefs.edit().putString("catalog_etag", it).apply() },
+            fetch = { tag ->
+                Network.text(
+                    "https://raw.githubusercontent.com/Android-Mods-Tools/AndroidModsManager/main/catalog/apps.json",
+                    tag, 512000,
+                )!!
+            },
+            parse = { mergeMigrations(read(it), bundled) },
+        )
     }
 }

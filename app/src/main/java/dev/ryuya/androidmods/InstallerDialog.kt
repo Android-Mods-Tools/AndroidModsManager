@@ -27,8 +27,8 @@ internal object InstallerDialog {
         currentMode: InstallerPreference.Mode,
     ): List<BuiltInCandidate> {
         val result = mutableListOf(BuiltInCandidate(InstallerPreference.Mode.DEFAULT))
-        val shizukuReady = binderAvailable && !usesSui
-        val suiReady = binderAvailable && usesSui
+        val shizukuReady = AppInstaller.available(InstallerPreference.Mode.SHIZUKU, binderAvailable, usesSui)
+        val suiReady = AppInstaller.available(InstallerPreference.Mode.SUI, binderAvailable, usesSui)
         if (shizukuReady || currentMode == InstallerPreference.Mode.SHIZUKU) {
             result += BuiltInCandidate(InstallerPreference.Mode.SHIZUKU, unavailable = !shizukuReady)
         }
@@ -109,10 +109,11 @@ internal object InstallerDialog {
         state: ManagerState,
         chosen: InstallerPreference.Config,
     ) {
+        val request = state.selection.begin()
         when (chosen.mode) {
-            InstallerPreference.Mode.ROOT -> verifyAndSaveRoot(activity, state)
+            InstallerPreference.Mode.ROOT -> verifyAndSaveRoot(activity, state, request)
             InstallerPreference.Mode.SHIZUKU, InstallerPreference.Mode.SUI -> {
-                activity.verifyAndSaveShizukuInstaller(chosen.mode)
+                state.permissions.select(chosen.mode, request, activity.screenId)
             }
             else -> {
                 InstallerPreference.write(state.preferences, chosen)
@@ -122,25 +123,23 @@ internal object InstallerDialog {
     }
 
     /** root 選択時に `su -c id` で実際に root 権限があるかを確認してから設定を保存する。 */
-    private fun verifyAndSaveRoot(activity: InstallerActivity, state: ManagerState) {
+    private fun verifyAndSaveRoot(activity: InstallerActivity, state: ManagerState, request: Long) {
         Toast.makeText(activity, R.string.installer_root_checking, Toast.LENGTH_SHORT).show()
-        state.worker!!.execute {
+        val screen = activity.screenId
+        state.operations.execute {
             val granted = AppInstaller.checkRootAccess()
             state.main.post {
-                if (activity.isFinishing || activity.isDestroyed) return@post
+                if (!state.selection.isCurrent(request)) return@post
                 if (granted) {
                     InstallerPreference.write(
                         state.preferences,
                         InstallerPreference.Config(InstallerPreference.Mode.ROOT),
                     )
                     state.notifyChanged()
-                    Toast.makeText(activity, R.string.installer_root_granted, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(state.context, R.string.installer_root_granted, Toast.LENGTH_SHORT).show()
                 } else {
-                    MaterialAlertDialogBuilder(activity)
-                        .setTitle(R.string.error_title)
-                        .setMessage(R.string.installer_root_denied)
-                        .setPositiveButton(R.string.close, null)
-                        .show()
+                    state.installs.failure = screen to state.context.getString(R.string.installer_root_denied)
+                    state.notifyChanged()
                 }
             }
         }

@@ -39,11 +39,12 @@ internal object ShutterMuteSetup {
 
     fun install(context: Context, app: AppEntry, ready: ReadyStore.Ready, backend: Backend) {
         require(supports(app))
-        // Keep the exact verified bytes even if a download replaces the prepared file.
+        // ダウンロードによる差し替えを避け、検証したファイルをそのまま使う。
         val apk = File.createTempFile("shutter-mute-", ".apk", context.cacheDir)
         try {
             requireNotNull(ready.file).copyTo(apk, overwrite = true)
             ApkVerifier.verify(context, app.copy(certificates = mutableSetOf(CERTIFICATE)), apk, ready.digest, ready.code)
+            ReadyStore.requireCurrent(context, app, ready)
             val user = currentUserId().toString()
             runCommand(
                 backend,
@@ -67,7 +68,7 @@ internal object ShutterMuteSetup {
         if (!permissionGranted(context)) throw IOException("Android did not grant the permission.")
     }
 
-    // Android encodes the profile ID in the upper portion of an application UID.
+    // アプリ UID の上位桁からプロファイル ID を取り出す。
     private fun currentUserId(): Int = Process.myUid() / 100_000
 
     private fun start(backend: Backend, command: List<String>): java.lang.Process =
@@ -96,7 +97,7 @@ internal object ShutterMuteSetup {
             val input = io.submit {
                 process.outputStream.use { output -> apk?.inputStream()?.use { it.copyTo(output) } }
             }
-            // Shizuku's timed Process.waitFor polls exitValue before the process exits.
+            // Shizuku は終了前に終了値を取得しようとするため専用スレッドで待機する。
             val exit = io.submit<Int> { process.waitFor() }
             val code = exit.get(remaining(), TimeUnit.NANOSECONDS)
             val output = stdout.get(remaining(), TimeUnit.NANOSECONDS)

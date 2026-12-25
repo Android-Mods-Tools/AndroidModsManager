@@ -2,7 +2,7 @@
   {
     "id": "project",
     "title": "Android Mods Manager",
-    "version": "0.2.4",
+    "version": "0.1.16",
     "license": "MIT",
     "asset": "legal/PROJECT-MIT.txt"
   },

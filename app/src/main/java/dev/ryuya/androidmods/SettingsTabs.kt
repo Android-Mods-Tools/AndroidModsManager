@@ -3,7 +3,6 @@ package dev.ryuya.androidmods
 import android.content.Context
 import android.os.Bundle
 import android.view.View
-import android.view.ViewTreeObserver.OnGlobalLayoutListener
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.widget.NestedScrollView
@@ -14,7 +13,7 @@ import java.util.ArrayList
 import kotlin.math.max
 import kotlin.math.min
 
-/* Fixed navigation, with independent scrolling and saved positions for every page. */
+/** 各タブのスクロール位置を個別に保存し、表示時に復元する。 */
 class SettingsTabs
 constructor(
     context: Context,
@@ -27,13 +26,13 @@ constructor(
     private val pages = ArrayList<NestedScrollView>()
     private val saved: Bundle?
     private val pendingScrolls = ArrayList<Int?>()
+    private var restoring: Pair<View, View.OnLayoutChangeListener>? = null
 
     init {
         this.context = context
         this.saved = saved
         tabs = TabLayout(context)
         tabs.setId(R.id.settings_tabs)
-        // Equal-width tabs read as one stable navigation bar in every language and text size.
         tabs.setTabMode(TabLayout.MODE_FIXED)
         tabs.setTabGravity(TabLayout.GRAVITY_FILL)
         tabs.setTabIndicatorFullWidth(false)
@@ -73,28 +72,16 @@ constructor(
         content.addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -1))
         scroll.setVisibility(if (index == 0) View.VISIBLE else View.GONE)
         tabs.addTab(tabs.newTab().setText(title))
-        if (restoreY > 0) {
-            scroll
-                .getViewTreeObserver()
-                .addOnGlobalLayoutListener(
-                    object : OnGlobalLayoutListener {
-                        override fun onGlobalLayout() {
-                            if (scroll.getVisibility() != View.VISIBLE || scroll.getHeight() == 0)
-                                return
-                            scroll.scrollTo(0, restoreY)
-                            pendingScrolls.set(index, null)
-                            scroll.getViewTreeObserver().removeOnGlobalLayoutListener(this)
-                        }
-                    }
-                )
-        }
         return body
     }
 
     fun restore() {
         val selected = if (saved == null) 0 else saved.getInt("selected_tab", 0)
         val tab = tabs.getTabAt(max(0, min(selected, pages.size - 1)))
-        if (tab != null) tab.select()
+        if (tab != null) {
+            tab.select()
+            show(tab.position)
+        }
     }
 
     fun save(out: Bundle) {
@@ -105,9 +92,25 @@ constructor(
         )
     }
 
+    fun dispose() {
+        restoring?.let { (view, listener) -> view.removeOnLayoutChangeListener(listener) }
+        restoring = null
+    }
+
     private fun show(index: Int) {
+        dispose()
         for (i in pages.indices) pages
             .get(i)
             .setVisibility(if (i == index) View.VISIBLE else View.GONE)
+        val restoreY = pendingScrolls.getOrNull(index) ?: return
+        val scroll = pages[index]
+        val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            dispose()
+            scroll.scrollTo(0, restoreY)
+            pendingScrolls[index] = null
+        }
+        restoring = scroll to listener
+        scroll.addOnLayoutChangeListener(listener)
+        scroll.requestLayout()
     }
 }

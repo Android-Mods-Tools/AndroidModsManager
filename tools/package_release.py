@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Build and verify a signed release; private signing material never enters Git or output."""
+"""秘密の署名情報を出力せずに配布用 APK を作成・検証する。"""
 import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -21,7 +22,17 @@ def run(*args, capture=False):
     )
 
 
-def validate(apk, tools):
+def verify_distribution_signature(signature, names):
+    if CERTIFICATE not in signature:
+        raise RuntimeError("Distribution certificate mismatch")
+    if "Verified using v1 scheme (JAR signing): false" not in signature.splitlines():
+        raise RuntimeError("Expected apksigner to confirm V1 signing is disabled")
+    if any(re.fullmatch(r"META-INF/(?:MANIFEST\.MF|[^/]*\.(?:SF|RSA|DSA|EC))",
+                        name, re.IGNORECASE) for name in names):
+        raise RuntimeError("Unexpected JAR signature entries")
+
+
+def validate(apk, tools, *, signature=None):
     badging = run(tools / "aapt2", "dump", "badging", apk, capture=True).stdout
     if (
         "name='dev.ryuya.androidmods'" not in badging
@@ -45,6 +56,8 @@ def validate(apk, tools):
         names = set(archive.namelist())
         if any(name.startswith("META-INF/xposed/") for name in names):
             raise RuntimeError("Manager must not contain Xposed entries")
+        if signature is not None:
+            verify_distribution_signature(signature, names)
 
 
 def main():
@@ -102,6 +115,8 @@ def main():
             "file:" + str(signing / "password"),
             "--debuggable-apk-permitted",
             "false",
+            "--v1-signing-enabled",
+            "false",
             "--out",
             target,
             aligned,
@@ -110,9 +125,7 @@ def main():
     signature = run(
         tools / "apksigner", "verify", "--verbose", "--print-certs", target, capture=True
     ).stdout
-    if CERTIFICATE not in signature:
-        raise RuntimeError("Distribution certificate mismatch")
-    validate(target, tools)
+    validate(target, tools, signature=signature)
     release_metadata = dist / "release-metadata.json"
     write_metadata(target, release_metadata, tools)
     (dist / f"AndroidModsManager-{version}-signature.txt").write_text(signature)

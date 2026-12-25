@@ -12,14 +12,18 @@ import kotlin.jvm.JvmStatic
 object Network {
     @JvmStatic
     @Throws(IOException::class)
-    fun open(address: String?, accept: String?, etag: String?): HttpURLConnection? =
-        openWithFactory(address, accept, etag) { it.openConnection() as HttpURLConnection }
+    fun open(
+        address: String?, accept: String?, etag: String?,
+        onConnect: (HttpURLConnection) -> Unit = {},
+    ): HttpURLConnection =
+        openWithFactory(address, accept, etag, onConnect = onConnect) { it.openConnection() as HttpURLConnection }
 
     internal fun openWithFactory(
         initialAddress: String?,
         accept: String?,
         etag: String?,
         token: String? = null,
+        onConnect: (HttpURLConnection) -> Unit = {},
         create: (URL) -> HttpURLConnection,
     ): HttpURLConnection {
         val origin = URL(initialAddress)
@@ -47,6 +51,7 @@ object Network {
                 }
                 if (host == origin.host && !etag.isNullOrEmpty())
                     connection.setRequestProperty("If-None-Match", etag)
+                onConnect(connection)
                 val status = connection.responseCode
                 if (status in listOf(301, 302, 303, 307, 308)) {
                     val location = connection.getHeaderField("Location")
@@ -84,8 +89,11 @@ object Network {
 
     @JvmStatic
     @Throws(IOException::class)
-    fun text(url: String?, etag: String?, limit: Int, token: String? = null): Response? {
-        val c = openWithFactory(url, "application/vnd.github+json", etag, token) {
+    fun text(
+        url: String?, etag: String?, limit: Int, token: String? = null,
+        onConnect: (HttpURLConnection) -> Unit = {},
+    ): Response? {
+        val c = openWithFactory(url, "application/vnd.github+json", etag, token, onConnect) {
             it.openConnection() as HttpURLConnection
         }
         try {

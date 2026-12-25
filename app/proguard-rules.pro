@@ -7,11 +7,10 @@
 -allowaccessmodification
 -repackageclasses 'o'
 
-# Shizuku / Sui のリフレクション呼び出し（Shizuku.newProcess）および Binder / AIDL / Provider 境界を保持
--keep class rikka.shizuku.** { *; }
--keep class rikka.sui.** { *; }
--keep interface moe.shizuku.** { *; }
--keep class moe.shizuku.** { *; }
+# リフレクションで参照するメソッド名と引数型を保持する。
+-keepclassmembers class rikka.shizuku.Shizuku {
+    static *** newProcess(java.lang.String[], java.lang.String[], java.lang.String);
+}
 
-# AndroidManifest 登録コンポーネント
--keep class dev.ryuya.androidmods.DownloadService { *; }
+# プロバイダーとサービスの生成は AAPT、BinderContainer の名前と CREATOR は
+# provider ライブラリの消費者向けルールで保持する。

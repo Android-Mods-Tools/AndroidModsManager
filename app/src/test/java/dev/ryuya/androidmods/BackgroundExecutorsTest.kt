@@ -40,4 +40,24 @@ class BackgroundExecutorsTest {
             worker.shutdownNow()
         }
     }
+
+    @Test
+    fun blockedNetworkDoesNotDelayAnInstall() {
+        val updates = BackgroundExecutors.updates()
+        val operations = BackgroundExecutors.operations()
+        val running = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        try {
+            updates.execute {
+                running.countDown()
+                release.await(10, TimeUnit.SECONDS)
+            }
+            assertTrue(running.await(5, TimeUnit.SECONDS))
+            assertTrue(operations.submit<Boolean> { true }.get(5, TimeUnit.SECONDS))
+        } finally {
+            release.countDown()
+            updates.shutdown()
+            operations.shutdownNow()
+        }
+    }
 }

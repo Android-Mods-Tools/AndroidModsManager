@@ -10,198 +10,184 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.SystemClock
 import java.io.File
-import java.io.InterruptedIOException
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.util.LinkedHashSet
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import java.util.concurrent.RejectedExecutionException
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.regex.Pattern
-import kotlin.concurrent.Volatile
 
-/* ユーザーが開始したダウンロードをフォアグラウンドで実行する。 */
+/** ユーザーが開始したダウンロードをフォアグラウンドで実行する。 */
 class DownloadService : Service() {
-    private val worker: ExecutorService? = Executors.newSingleThreadExecutor()
-    private val canceled: AtomicBoolean = AtomicBoolean()
-    private var state: ManagerState? = null
-    @Volatile private var currentTitle: String = ""
-
-    // サービスの実行状態はメインスレッドでのみ読み書きする。
-    private var running: Boolean = false
-    private var latestStartId: Int = 0
-    private var currentRunToken: Long = 0
-    private var destroyed: Boolean = false
+    private val worker = BackgroundExecutors.serial("ApkDownloads")
+    private lateinit var state: ManagerState
+    private var active: DownloadRun? = null
+    private var latestStartId = 0
 
     override fun onCreate() {
         super.onCreate()
-        state = ManagerState.get(this)
-        getSystemService<NotificationManager?>(NotificationManager::class.java)
-            ?.createNotificationChannel(
-                NotificationChannel(
-                    DownloadService.CHANNEL,
-                    getString(R.string.download_channel),
-                    NotificationManager.IMPORTANCE_LOW,
-                ),
-            )
+        state = ManagerState.get(this)!!
+        getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+            NotificationChannel(CHANNEL, getString(R.string.download_channel), NotificationManager.IMPORTANCE_LOW),
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, id: Int): Int {
         latestStartId = id
-        if (intent == null) {
-            if (!running) stopSelf(latestStartId)
-            return Service.START_NOT_STICKY
+        val run = state.downloadRun
+        if (intent == null || run == null || intent.getLongExtra("request", -1L) != run.id) {
+            if (active == null) stopSelf(id)
+            return START_NOT_STICKY
         }
-        if ("cancel" == intent.action) {
-            canceled.set(true)
-            if (!running) stopSelf(latestStartId)
-            return Service.START_NOT_STICKY
+        if (intent.action == "cancel") {
+            run.cancel()
+            state.installs.downloadFinished(run.id, null)
+            if (active == null) {
+                state.finishDownload(run, "canceled")
+                stopSelf(id)
+            }
+            return START_NOT_STICKY
         }
-        if (running || destroyed) {
-            // 新しい処理を開始しない場合も、フォアグラウンド起動の要求に応える。
+        if (active != null) return START_NOT_STICKY
+        active = run
+        val repos = intent.getStringArrayListExtra("repos").orEmpty().distinct()
+        try {
             startForeground(
-                DownloadService.NOTICE,
-                notification(
-                    currentTitle.ifEmpty { getString(R.string.preparing) },
-                    state!!.downloadPercent,
-                )!!,
+                NOTICE, notification(run, getString(R.string.preparing), 0),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
             )
-            if (destroyed) {
-                stopForeground(Service.STOP_FOREGROUND_REMOVE)
-                stopSelf(latestStartId)
-            }
-            return Service.START_NOT_STICKY
-        }
-        running = true
-        canceled.set(false)
-        val runToken = ++currentRunToken
-        currentTitle = getString(R.string.preparing)
-        state!!.downloading = true
-        state!!.downloadError = ""
-        state!!.downloadPercent = 0
-        startForeground(
-            DownloadService.NOTICE,
-            notification(currentTitle, 0)!!,
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-        )
-        val requested = intent.getStringArrayListExtra("repos")
-        try {
-            worker!!.execute {
-                try {
-                    if (requested != null)
-                        for (repo in LinkedHashSet<String?>(requested)) {
-                            if (canceled.get()) break
-                            val app = state!!.find(repo)
-                            if (app == null) continue
-                            val release = state!!.release(app)
-                            if (release == null || ReadyStore.read(this, app) != null) continue
-                            currentTitle = app.title ?: ""
-                            state!!.downloadRepo = repo!!
-                            state!!.downloadPercent = 0
-                            state!!.notifyChanged()
-                            try {
-                                download(app, release)
-                            } catch (rejected: ApkVerifier.Rejected) {
-                                state!!.downloadError = rejected.reason
-                                break
-                            } catch (failed: Exception) {
-                                state!!.downloadError =
-                                    if (canceled.get()) "canceled" else "network"
-                                break
-                            }
+            worker.execute {
+                var prepared: ReadyStore.Ready? = null
+                val error = try {
+                    for (repo in repos) {
+                        run.checkActive()
+                        val app = state.find(repo) ?: continue
+                        val release = state.release(app) ?: continue
+                        val ready = ReadyStore.read(this, app, release)
+                        if (ready == null) {
+                            progress(run, app, 0)
+                            download(run, app, release)
                         }
-                } finally {
-                    state!!.main.post { finishRun(runToken) }
+                        if (repos.size == 1) prepared = ready ?: ReadyStore.read(this, app, release)
+                    }
+                    ""
+                } catch (_: ReadyStore.StorageFailure) {
+                    "storage"
+                } catch (failure: ApkVerifier.Rejected) {
+                    failure.reason
+                } catch (_: Exception) {
+                    "network"
                 }
+                state.main.post { finishRun(run, error, prepared) }
             }
-        } catch (_: RejectedExecutionException) {
-            finishRun(runToken)
+        } catch (_: RuntimeException) {
+            finishRun(run, "network")
         }
-        return Service.START_NOT_STICKY
+        return START_NOT_STICKY
     }
 
-    /** メインスレッドで停止処理を済ませてから、次のダウンロードを開始できることを通知する。 */
-    private fun finishRun(runToken: Long) {
-        if (runToken != currentRunToken) return
-        running = false
-        state!!.downloading = false
-        state!!.downloadRepo = ""
-        if (!destroyed) {
-            stopForeground(Service.STOP_FOREGROUND_REMOVE)
-            stopSelf(latestStartId)
+    /** 通知と共有状態の変更は、まだ有効な実行分だけメインスレッドで反映する。 */
+    private fun progress(run: DownloadRun, app: AppEntry, percent: Int) {
+        state.main.post {
+            if (active !== run || run.canceled) return@post
+            val changedRepo = state.downloadRepo != app.repo
+            state.downloadRepo = requireNotNull(app.repo)
+            state.downloadPercent = percent
+            state.notifyChanged(if (changedRepo) ManagerState.Change.READY else ManagerState.Change.PROGRESS)
+            getSystemService(NotificationManager::class.java)?.notify(NOTICE, notification(run, app.title, percent))
         }
-        state!!.notifyChanged()
     }
 
-    @Throws(Exception::class)
-    private fun download(app: AppEntry, release: Release) {
-        var expected = release.apk!!.digest
-        if (expected!!.startsWith("sha256:")) expected = expected!!.substring(7)
-        if (!expected!!.matches("[a-fA-F0-9]{64}".toRegex())) {
-            if (release.checksums == null) throw ApkVerifier.Rejected("missing_hash")
-            val sums = Network.text(release.checksums.url, null, 128000)!!.text
-            val line =
-                Pattern.compile(
-                    "(?m)^([a-fA-F0-9]{64})[ \t]+\\*?" +
-                        Pattern.quote(release.apk!!.name) +
-                        "[ \t]*$",
-                )
+    private fun finishRun(run: DownloadRun, error: String, prepared: ReadyStore.Ready? = null) {
+        if (active !== run) return
+        active = null
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf(latestStartId)
+        state.finishDownload(run, error, prepared)
+    }
+
+    private fun interruptRun() {
+        val run = active
+        active = null
+        if (run != null) {
+            run.cancel()
+            state.finishDownload(run, "canceled")
+        }
+        worker.shutdownNow()
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        interruptRun()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun download(run: DownloadRun, app: AppEntry, release: Release) {
+        val apk = requireNotNull(release.apk)
+        var expected = apk.digest.orEmpty().removePrefix("sha256:")
+        if (!expected.matches("[a-fA-F0-9]{64}".toRegex())) {
+            val checksums = release.checksums ?: throw ApkVerifier.Rejected("missing_hash")
+            if (!ReleasePolicy.downloadUrl(app.repo, checksums.url)) throw ApkVerifier.Rejected("origin")
+            val sums = Network.text(checksums.url, null, 128000, onConnect = run::track)!!.text
+            val line = Pattern.compile(
+                "(?m)^([a-fA-F0-9]{64})[ \t]+\\*?" + Pattern.quote(apk.name) + "[ \t]*$",
+            )
             val match = line.matcher(sums)
             if (!match.find()) throw ApkVerifier.Rejected("missing_hash")
-            expected = match.group(1)
+            expected = requireNotNull(match.group(1))
         }
-        if (!ReleasePolicy.downloadUrl(app.repo, release.apk!!.url))
-            throw ApkVerifier.Rejected("origin")
-        val expectedSize = release.apk!!.size
-        if (expectedSize < 1024 || expectedSize > 256L * 1024 * 1024)
-            throw ApkVerifier.Rejected("size")
-        val partial = File(ReadyStore.folder(this), app.repo + ".part.apk")
-        val connection = Network.open(release.apk!!.url, "application/octet-stream", null)
+        if (!ReleasePolicy.downloadUrl(app.repo, apk.url)) throw ApkVerifier.Rejected("origin")
+        if (apk.size < 1024 || apk.size > 256L * 1024 * 1024) throw ApkVerifier.Rejected("size")
+        run.checkActive()
+        val partial = try {
+            File.createTempFile("download-", ".part.apk", ReadyStore.writeFolder(filesDir))
+        } catch (failure: Exception) {
+            throw ReadyStore.StorageFailure(failure)
+        }
         try {
-            connection!!.getInputStream().use { `in` ->
-                Files.newOutputStream(partial.toPath()).use { out ->
-                    val bytes = ByteArray(65536)
-                    var total: Long = 0
-                    var last: Long = 0
-                    var count: Int
-                    while ((`in`.read(bytes).also { count = it }) != -1) {
-                        if (canceled.get()) throw InterruptedIOException("Canceled")
-                        total += count.toLong()
-                        if (total > expectedSize) throw ApkVerifier.Rejected("size")
-                        out.write(bytes, 0, count)
-                        val now = SystemClock.elapsedRealtime()
-                        if (now - last > 250) {
-                            last = now
-                            state!!.downloadPercent = (total * 100 / expectedSize).toInt()
-                            state!!.notifyChanged()
-                            getSystemService<NotificationManager?>(NotificationManager::class.java)
-                                ?.notify(
-                                    DownloadService.NOTICE,
-                                    notification(app.title, state!!.downloadPercent),
-                                )
+            val connection = Network.open(apk.url, "application/octet-stream", null, run::track)
+            try {
+                connection.inputStream.use { input ->
+                    Files.newOutputStream(partial.toPath()).use { output ->
+                        val bytes = ByteArray(65536)
+                        var total = 0L
+                        var last = 0L
+                        while (true) {
+                            run.checkActive()
+                            val count = input.read(bytes)
+                            if (count == -1) break
+                            total += count
+                            if (total > apk.size) throw ApkVerifier.Rejected("size")
+                            output.write(bytes, 0, count)
+                            val now = SystemClock.elapsedRealtime()
+                            if (now - last > 250) {
+                                last = now
+                                progress(run, app, (total * 100 / apk.size).toInt())
+                            }
                         }
+                        if (total != apk.size) throw ApkVerifier.Rejected("size")
                     }
-                    if (total != expectedSize) throw ApkVerifier.Rejected("size")
                 }
+            } finally {
+                connection.disconnect()
             }
-            val verified = ApkVerifier.verify(this, app, partial, expected!!, release.versionCode)
-            val target = ReadyStore.file(this, app)
-            Files.move(
-                partial.toPath(),
-                target!!.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
+            run.verifyAndCommit(
+                verify = { ApkVerifier.verify(this, app, partial, expected, release.versionCode)!! },
+                commit = { verified ->
+                    if (state.find(app.repo) != app || !ReadyStore.sameCandidate(release, state.release(app)))
+                        throw ApkVerifier.Rejected("version")
+                    try {
+                        ReadyStore.save(this, app, release, verified, partial)
+                    } catch (failure: Exception) {
+                        throw ReadyStore.StorageFailure(failure)
+                    }
+                },
             )
-            ReadyStore.save(this, app, verified!!)
-            state!!.notifyChanged()
+            state.main.post {
+                if (active === run && !run.canceled) state.notifyChanged(ManagerState.Change.READY)
+            }
         } finally {
-            connection!!.disconnect()
             partial.delete()
         }
     }
 
-    private fun notification(title: String?, progress: Int): Notification? {
+    private fun notification(run: DownloadRun, title: String?, progress: Int): Notification {
         val open =
             PendingIntent.getActivity(
                 this,
@@ -212,8 +198,8 @@ class DownloadService : Service() {
         val cancel =
             PendingIntent.getService(
                 this,
-                1,
-                Intent(this, DownloadService::class.java).setAction("cancel"),
+                run.id.toInt(),
+                Intent(this, DownloadService::class.java).setAction("cancel").putExtra("request", run.id),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         return android.app.Notification.Builder(this, DownloadService.CHANNEL)
@@ -232,18 +218,14 @@ class DownloadService : Service() {
     }
 
     override fun onDestroy() {
-        destroyed = true
-        canceled.set(true)
-        worker!!.shutdown()
+        interruptRun()
         super.onDestroy()
     }
 
-    override fun onBind(intent: Intent?): IBinder? {
-        return null
-    }
+    override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
-        private const val CHANNEL: String = "downloads"
-        private const val NOTICE: Int = 4
+        private const val CHANNEL = "downloads"
+        private const val NOTICE = 4
     }
 }

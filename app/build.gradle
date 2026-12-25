@@ -28,8 +28,8 @@ android {
         applicationId 'dev.ryuya.androidmods'
         minSdk 35
         targetSdk 37
-        versionCode 16
-        versionName '0.1.15'
+        versionCode 17
+        versionName '0.1.16'
         ndk {
             // 64bit arm64-v8a 専用のため不要 ABI を除外して APK を軽量化
             abiFilters 'arm64-v8a'
@@ -89,9 +89,10 @@ dependencies {
     implementation 'dev.rikka.shizuku:api:13.1.5'
     implementation 'dev.rikka.shizuku:provider:13.1.5'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250517'
 }
 
-// The public JSON is the only maintained catalog. Generate the offline copy at build time.
+// 公開 JSON からオフライン用のカタログを生成する。
 def generateCatalogAssets = tasks.register('generateCatalogAssets', GenerateCatalogAssets) {
     catalogFile.set(rootProject.layout.projectDirectory.file('catalog/apps.json'))
     outputDirectory.set(layout.buildDirectory.dir('generated/catalogAssets'))

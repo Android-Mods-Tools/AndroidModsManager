@@ -33,11 +33,7 @@ import com.google.android.material.textview.MaterialTextView
 import kotlin.jvm.JvmStatic
 import kotlin.math.max
 
-/*
- * Shared "ledger" design language for the sister manager apps: flat pages on the surface colour,
- * inset grouped lists with hairline dividers instead of one card per item, primary-coloured
- * section labels, and small tonal status pills that carry meaning through colour and text.
- */
+/** グループ化した一覧、区切り線、見出し、状態表示などの共通部品。 */
 object Ui {
     const val TONE_NEUTRAL = 0
     const val TONE_ACCENT = 1
@@ -100,7 +96,6 @@ object Ui {
         return root
     }
 
-    /* Kept for other screens; harmonised with the grouped-list surfaces. */
     @JvmStatic
     fun card(c: Context, parent: LinearLayout, primary: Boolean): LinearLayout {
         val card = MaterialCardView(c)
@@ -119,7 +114,6 @@ object Ui {
         return body
     }
 
-    /* One rounded container holding many rows; returns the row container. */
     @JvmStatic
     fun group(c: Context, parent: LinearLayout, top: Int): LinearLayout {
         val card = MaterialCardView(c)
@@ -144,11 +138,7 @@ object Ui {
         parent.addView(d, LayoutParams(-1, -2))
     }
 
-    /*
-     * Tappable settings row inside a group: body-large title, an optional supporting line
-     * (returned, initially hidden) and a trailing chevron. At least 56dp tall; the whole row
-     * is the touch target and TalkBack reads title and supporting line together.
-     */
+    /** 行全体でタップを受け取り、タイトルと補足をまとめて読み上げる。 */
     @JvmStatic
     fun navRow(
         c: Context,
@@ -189,7 +179,6 @@ object Ui {
         return supporting
     }
 
-    /* Explanatory text that sits under a group, aligned with the group's row text. */
     @JvmStatic
     fun footnote(c: Context, parent: LinearLayout, text: CharSequence?, top: Int): MaterialTextView {
         val v = MaterialTextView(c)
@@ -204,7 +193,6 @@ object Ui {
         return v
     }
 
-    /* Small primary-coloured label that introduces a group. */
     @JvmStatic
     fun section(c: Context, parent: LinearLayout, title: CharSequence?, top: Int): MaterialTextView {
         val v = MaterialTextView(c)
@@ -212,7 +200,6 @@ object Ui {
         v.setTextAppearance(MR.style.TextAppearance_Material3_LabelLarge)
         v.setTextColor(color(c, androidx.appcompat.R.attr.colorPrimary))
         v.setAccessibilityHeading(true)
-        // Aligned with the text column of the rows below, so labels, rows and footnotes share one edge.
         v.setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 16), 0)
         val p = LayoutParams(-1, -2)
         p.topMargin = Ui.dp(c, top)
@@ -239,7 +226,6 @@ object Ui {
             else -> MR.attr.colorOnSurfaceVariant
         }
 
-    /* Pill-shaped status label. Text always states the meaning; colour only reinforces it. */
     @JvmStatic
     fun badge(c: Context, text: CharSequence?, tone: Int): MaterialTextView {
         val v = MaterialTextView(c)
@@ -251,7 +237,6 @@ object Ui {
         return v
     }
 
-    /* Rounded tonal block for inline errors and migration guidance. */
     @JvmStatic
     fun notice(c: Context, tone: Int): LinearLayout {
         val v = Ui.vertical(c)
@@ -260,7 +245,6 @@ object Ui {
         return v
     }
 
-    /* App icon; the monochrome fallback sits on a tinted tile so it reads in light and dark. */
     @JvmStatic
     fun icon(c: Context, picture: Drawable?, fallback: Boolean, size: Int): ImageView {
         val v = ImageView(c)
@@ -312,7 +296,6 @@ object Ui {
         return v
     }
 
-    /* Secondary emphasis: filled with the secondary container colour. */
     @JvmStatic
     fun tonal(c: Context, text: Int): MaterialButton {
         val v = MaterialButton(ContextThemeWrapper(c, R.style.ThemeOverlay_Mods_TonalButton))
@@ -325,6 +308,7 @@ object Ui {
     fun error(c: Context, code: String?): String {
         val id: Int =
             when (code) {
+                "storage" -> R.string.error_storage
                 "hash" -> R.string.error_hash
                 "signature" -> R.string.error_signature
                 "package" -> R.string.error_package
