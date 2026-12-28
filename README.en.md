@@ -1,6 +1,6 @@
 # Android Mods Manager
 
-[日本語](README.md) · English
+[日本語](README.md) · English · [한국어](docs/README.ko.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [Русский](docs/README.ru.md) · [Português (Brasil)](docs/README.pt-BR.md) · [Bahasa Indonesia](docs/README.id.md) · [Türkçe](docs/README.tr.md) · [Español](docs/README.es.md)
 
 Android Mods Manager lets you search for, install, and update apps from Android Mods Tools on a single screen.
 
@@ -30,7 +30,7 @@ The catalog currently lists nine apps.
 - **Updates** — In the **Updates** tab, download updates in bulk and install the prepared APKs in sequence. Use **Include preview releases** in Settings to choose whether prereleases appear as update candidates.
 - **APK verification** — Before installation, the manager checks each downloaded APK’s package name, signing certificate, SHA-256 hash, version, and compatibility with the device’s Android version (`minSdk`). It rejects debuggable and test-only APKs.
 - **Migration** — For supported apps that have changed package names, the app details screen shows migration instructions when the manager detects the previous package.
-- **Appearance and language** — The Material 3 interface supports light and dark themes. You can switch between Japanese and English.
+- **Appearance and language** — The Material 3 interface supports light and dark themes and lets you switch among all 10 supported languages.
 - **Licenses** — Under **Settings → Licenses**, search the component list and open an entry to read its license text and copyright notices.
 
 ## Choosing an installer
@@ -40,8 +40,16 @@ Under **Settings → Installer**, choose Android’s default installer, Shizuku,
 - Shizuku and Sui appear only when detected. If the selected installer is no longer detected, it remains listed as “unavailable.”
 - When you select root, Shizuku, or Sui, the manager checks permissions immediately and saves the selection only if access is granted.
 
+## Supported languages
+
+The app supports 10 languages:
+
+- English / 日本語 / 한국어 / 简体中文 / 繁體中文 / Русский / Português (Brasil) / Bahasa Indonesia / Türkçe / Español
+
+You can change the display language from either the in-app language picker (system default plus all 10 languages) or Android 13+ per-app language settings (`locales_config.xml`).
+
 ## Release builds
 
-Release builds use R8 to optimize code (`minifyEnabled`) and remove unused resources (`shrinkResources`). To keep the APK small, builds target only the `arm64-v8a` ABI, retain only Japanese and English language resources, and exclude unnecessary build and library metadata.
+Release builds use R8 to optimize code (`minifyEnabled`) and remove unused resources (`shrinkResources`). To keep the APK small, builds target only the `arm64-v8a` ABI, retain only the 10 supported language resources, and exclude unnecessary build and library metadata.
 
 [Build and signing instructions](docs/releasing.md) · [MIT License](LICENSE)

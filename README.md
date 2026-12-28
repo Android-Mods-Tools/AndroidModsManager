@@ -1,6 +1,6 @@
 # Android Mods Manager
 
-日本語 · [English](README.en.md)
+日本語 · [English](README.en.md) · [한국어](docs/README.ko.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [Русский](docs/README.ru.md) · [Português (Brasil)](docs/README.pt-BR.md) · [Bahasa Indonesia](docs/README.id.md) · [Türkçe](docs/README.tr.md) · [Español](docs/README.es.md)
 
 Android Mods Tools のアプリをひとつの画面で検索・インストール・更新できる Android 向け管理アプリです。
 
@@ -30,7 +30,7 @@ Android Mods Tools のアプリをひとつの画面で検索・インストー�
 - **更新**　「更新」タブで更新をまとめてダウンロードし、準備済みの APK を順にインストールできます。設定の「実験版の更新を含める」で、プレリリースを更新候補に含めるかどうかを選べます。
 - **APK の検証**　インストール前に、ダウンロードした APK のパッケージ名、署名証明書、SHA-256、バージョン、端末の Android バージョンとの互換性（`minSdk`）を確認します。デバッグ可能な APK とテスト専用の APK は拒否します。
 - **旧版からの移行**　パッケージ名が変更された移行対象アプリでは、旧版を検出するとアプリの詳細画面に移行手順を表示します。
-- **表示と言語**　Material 3 のライト／ダークテーマに対応し、表示言語を日本語と英語で切り替えられます。
+- **表示と言語**　Material 3 のライト／ダークテーマに対応し、表示言語を全 10 言語から切り替えられます。
 - **ライセンス**　「設定 → ライセンス」でコンポーネント一覧を検索し、各項目のライセンス本文や著作権表示を確認できます。
 
 ## インストーラーの選択
@@ -40,8 +40,16 @@ Android Mods Tools のアプリをひとつの画面で検索・インストー�
 - Shizuku と Sui は、検出された場合のみ候補に表示されます。選択済みのものが検出されなくなった場合は「未検出」と表示されます。
 - root、Shizuku、Sui を選ぶと、その場で権限を確認し、許可されている場合にのみ設定を保存します。
 
+## 対応言語
+
+次の 10 言語に対応しています。
+
+- English / 日本語 / 한국어 / 简体中文 / 繁體中文 / Русский / Português (Brasil) / Bahasa Indonesia / Türkçe / Español
+
+アプリ内の言語ピッカー（システム既定＋全 10 言語）と、Android 13 以降の OS「アプリの言語」設定（`locales_config.xml`）の両方から表示言語を切り替えられます。
+
 ## リリースビルド
 
-R8 でコードを最適化し（`minifyEnabled`）、未使用のリソースを削除します（`shrinkResources`）。さらに、対象 ABI を `arm64-v8a`、言語リソースを日本語と英語に限定し、不要なビルド情報やライブラリのメタデータを除外して APK のサイズを抑えています。
+R8 でコードを最適化し（`minifyEnabled`）、未使用のリソースを削除します（`shrinkResources`）。さらに、対象 ABI を `arm64-v8a`、言語リソースを対応する 10 言語に限定し、不要なビルド情報やライブラリのメタデータを除外して APK のサイズを抑えています。
 
 [開発・署名手順](docs/releasing.md) · [MIT License](LICENSE)
