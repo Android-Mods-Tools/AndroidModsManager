@@ -539,16 +539,15 @@ class MainActivity : InstallerActivity() {
     }
 
     private fun language() {
+        val tags = arrayOf("", "ja", "en", "zh-CN", "ko")
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.language)
             .setItems(
-                arrayOf<String>("System / システム", "日本語", "English"),
+                arrayOf<String>(getString(R.string.system_language), "日本語", "English", "简体中文", "한국어"),
                 android.content.DialogInterface.OnClickListener { d: DialogInterface?, which: Int ->
                     getSystemService<LocaleManager?>(LocaleManager::class.java)
                         ?.setApplicationLocales(
-                            LocaleList.forLanguageTags(
-                                if (which == 1) "ja" else if (which == 2) "en" else "",
-                            ),
+                            LocaleList.forLanguageTags(tags.getOrElse(which) { "" }),
                         )
                 },
             )

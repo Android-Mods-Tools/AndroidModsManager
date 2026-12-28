@@ -61,6 +61,7 @@
     <string name="limits">GitHubの利用上限に達しました。%1$s以降に再確認できます。</string>
     <string name="permissions_note">通常はAndroidの確認画面からインストールします。Galaxy Shutter Muteは、確認後にroot・Shizuku・Suiでインストールと必要な権限の付与ができます。</string>
     <string name="language">言語</string>
+    <string name="system_language">端末の言語に従う</string>
     <string name="about">このアプリについて</string>
     <string name="privacy">導入状況と更新の比較は端末内で行います。APKはHTTPSで取得し、公開ハッシュとアプリごとの証明書を照合してからインストールへ進みます。</string>
     <string name="download_channel">アプリのダウンロード</string>

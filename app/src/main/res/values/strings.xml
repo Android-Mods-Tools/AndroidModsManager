@@ -61,6 +61,7 @@
     <string name="limits">GitHub request limit reached. Try again after %1$s.</string>
     <string name="permissions_note">Most apps use Android’s installation screen. Galaxy Shutter Mute can use root, Shizuku, or Sui to install and grant its required permission after confirmation.</string>
     <string name="language">Language</string>
+    <string name="system_language">System language</string>
     <string name="about">About</string>
     <string name="privacy">Apps and updates are checked locally. Downloads use HTTPS and are checked against the published hash and each app’s certificate before installation.</string>
     <string name="download_channel">App downloads</string>
