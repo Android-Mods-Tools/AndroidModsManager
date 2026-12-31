@@ -53,3 +53,9 @@ Android Mods Manager 是一款 Android 管理工具，讓您在單一畫面中�
 正式版建置使用 R8 進行程式碼最佳化（`minifyEnabled`）並移除未使用的資源（`shrinkResources`）。此外，目標 ABI 僅限定為 `arm64-v8a`，語言資源僅保留上述 10 種支援語言，並排除不必要的建置資訊與函式庫中繼資料，以維持精簡的 APK 檔案大小。
 
 [建置與簽章指南](releasing.md) · [MIT License](../LICENSE)
+
+## 支持開發
+
+如果這個專案對你有幫助，歡迎透過 [GitHub Sponsors](https://github.com/sponsors/ryuya0124) 支持我的開發工作。
+
+[![支持開發](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

@@ -53,3 +53,9 @@ You can change the display language from either the in-app language picker (syst
 Release builds use R8 to optimize code (`minifyEnabled`) and remove unused resources (`shrinkResources`). To keep the APK small, builds target only the `arm64-v8a` ABI, retain only the 10 supported language resources, and exclude unnecessary build and library metadata.
 
 [Build and signing instructions](docs/releasing.md) · [MIT License](LICENSE)
+
+## Support development
+
+If this project helps you, consider supporting my work on [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Support development](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

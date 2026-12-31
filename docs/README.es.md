@@ -53,3 +53,9 @@ Puedes cambiar el idioma de visualización tanto desde el selector integrado en 
 Las compilaciones de lanzamiento utilizan R8 para optimizar el código (`minifyEnabled`) y eliminar recursos sin usar (`shrinkResources`). Para mantener el tamaño del APK reducido, la compilación apunta únicamente a la ABI `arm64-v8a`, conserva solo los recursos de los 10 idiomas compatibles y excluye información de compilación y metadatos innecesarios de bibliotecas.
 
 [Instrucciones de compilación y firma](releasing.md) · [MIT License](../LICENSE)
+
+## Apoya el desarrollo
+
+Si este proyecto te resulta útil, puedes apoyar mi trabajo a través de [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Apoya el desarrollo](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

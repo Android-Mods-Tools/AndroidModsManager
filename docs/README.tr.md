@@ -53,3 +53,9 @@ Görüntüleme dilini hem uygulama içi dil seçicisinden (sistem dili ve tüm 1
 Sürüm derlemeleri kodu optimize etmek (`minifyEnabled`) ve kullanılmayan kaynakları kaldırmak (`shrinkResources`) için R8 kullanır. APK boyutunu küçük tutmak amacıyla derlemeler yalnızca `arm64-v8a` ABI’sini hedefler, yalnızca desteklenen 10 dilin kaynaklarını tutar ve gereksiz derleme ile kitaplık meta verilerini hariç tutar.
 
 [Derleme ve imzalama yönergeleri](releasing.md) · [MIT License](../LICENSE)
+
+## Geliştirmeye destek olun
+
+Bu projeyi yararlı bulduysanız çalışmalarıma [GitHub Sponsors](https://github.com/sponsors/ryuya0124) üzerinden destek olabilirsiniz.
+
+[![Geliştirmeye destek olun](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

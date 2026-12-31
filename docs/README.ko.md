@@ -53,3 +53,9 @@ Android Mods Tools의 앱을 한 화면에서 검색, 설치 및 업데이트할
 릴리스 빌드에서는 R8로 코드를 최적화(`minifyEnabled`)하고 사용하지 않는 리소스를 제거(`shrinkResources`)합니다. 또한 대상 ABI를 `arm64-v8a`로, 언어 리소스를 지원하는 10개 언어로 제한하고 불필요한 빌드 정보와 라이브러리 메타데이터를 제외해 APK 크기를 줄였습니다.
 
 [빌드 및 서명 안내](releasing.md) · [MIT License](../LICENSE)
+
+## 개발 후원하기
+
+이 프로젝트가 도움이 되었다면 [GitHub Sponsors](https://github.com/sponsors/ryuya0124)를 통해 개발을 후원해 주세요.
+
+[![개발 후원하기](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

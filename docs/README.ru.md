@@ -53,3 +53,9 @@ Android Mods Manager позволяет искать, устанавливать
 В релизных сборках используется R8 для оптимизации кода (`minifyEnabled`) и удаления неиспользуемых ресурсов (`shrinkResources`). Чтобы уменьшить размер APK, сборка ограничена архитектурой `arm64-v8a` и ресурсами 10 поддерживаемых языков, а лишняя служебная информация о сборке и метаданные библиотек исключены.
 
 [Инструкции по сборке и подписи](releasing.md) · [MIT License](../LICENSE)
+
+## Поддержать разработку
+
+Если этот проект вам полезен, вы можете поддержать мою работу через [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Поддержать разработку](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

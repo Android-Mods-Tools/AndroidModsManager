@@ -53,3 +53,9 @@ Anda dapat mengganti bahasa tampilan melalui pemilih bahasa di dalam aplikasi (b
 Build rilis menggunakan R8 untuk mengoptimalkan kode (`minifyEnabled`) dan menghapus resource yang tidak terpakai (`shrinkResources`). Agar ukuran APK tetap ringkas, build hanya menargetkan ABI `arm64-v8a`, hanya menyertakan resource untuk 10 bahasa yang didukung, serta mengecualikan informasi build dan metadata pustaka yang tidak diperlukan.
 
 [Panduan build dan penandatanganan](releasing.md) · [MIT License](../LICENSE)
+
+## Dukung pengembangan
+
+Jika proyek ini bermanfaat bagi Anda, Anda bisa mendukung pengembangannya melalui [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Dukung pengembangan](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

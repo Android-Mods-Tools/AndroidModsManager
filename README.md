@@ -53,3 +53,9 @@ Android Mods Tools のアプリをひとつの画面で検索・インストー�
 R8 でコードを最適化し（`minifyEnabled`）、未使用のリソースを削除します（`shrinkResources`）。さらに、対象 ABI を `arm64-v8a`、言語リソースを対応する 10 言語に限定し、不要なビルド情報やライブラリのメタデータを除外して APK のサイズを抑えています。
 
 [開発・署名手順](docs/releasing.md) · [MIT License](LICENSE)
+
+## 開発を応援する
+
+このプロジェクトが役に立ったら、[GitHub Sponsors](https://github.com/sponsors/ryuya0124) で開発を応援していただけるとうれしいです。
+
+[![開発を応援する](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)
